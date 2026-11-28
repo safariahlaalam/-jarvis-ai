@@ -34,6 +34,13 @@ body.error .st{color:var(--gold)}
 .bub{padding:9px 13px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;border-radius:18px;width:fit-content;max-width:100%}
 .user .bub{background:rgba(56,189,248,.13);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent)}
 .ai .bub{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.fcard{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:rgba(14,22,36,.85);max-width:100%}
+.fmeta{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.finfo{min-width:0;flex:1}
+.fname{font-size:13px;font-weight:600;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsub{font-size:11px;opacity:.65;margin-top:2px}
+.fdl{padding:7px 13px;border-radius:999px;background:var(--acc);color:#05070C;font-weight:600;font-size:12px;text-decoration:none;white-space:nowrap;flex-shrink:0}
+.fdl:active{transform:scale(.94)}
 .card{border-radius:12px;padding:7px 11px;font-size:12.5px}
 .card summary{cursor:pointer;color:var(--acc)}
 .ins{opacity:.65;margin:5px 0}
@@ -233,6 +240,7 @@ body.listen #mic::before{animation:ring 1.2s ease-out infinite}
  </div>
 </section>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 window.onerror=function(m,u,l){
  var s=document.getElementById('st');
@@ -274,7 +282,8 @@ const L={
   saved:'Saved to Database',stopped:'Stopped',uploaded:'Uploaded',
   made:'Project created',nostt:'Voice input not supported in this browser',
   hi:'Welcome back, Rami, my creator and developer. All agents are ready.',
-  tv:'Hello Rami, my creator and developer. Voice test complete.'
+  tv:'Hello Rami, my creator and developer. Voice test complete.',
+  dl:'Download'
  },
  ar:{
   idle:'متصل',listen:'أستمع',orch:'تنسيق الوكلاء',speak:'أتحدث',
@@ -293,7 +302,8 @@ const L={
   saved:'تم الحفظ في قاعدة البيانات',stopped:'تم الإيقاف',uploaded:'تم الرفع',
   made:'تم إنشاء المشروع',nostt:'الإدخال الصوتي غير مدعوم في هذا المتصفح',
   hi:'أهلاً بعودتك يا رامي، مبتكري ومطوّري. جميع الوكلاء جاهزون.',
-  tv:'مرحباً رامي، مبتكري ومطوّري. اكتمل اختبار الصوت.'
+  tv:'مرحباً رامي، مبتكري ومطوّري. اكتمل اختبار الصوت.',
+  dl:'تحميل'
  }
 };
 const t=k=>(L[S.lang]||L.en)[k]||L.en[k]||k;
@@ -475,6 +485,121 @@ function listen(){
  try{rec.start();setState('listen')}catch{rec=null}
 }
 
+/* ===== file & pdf builder ===== */
+const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB';
+const ICO={pdf:'📕',png:'🖼',jpg:'🖼',jpeg:'🖼',gif:'🖼',webp:'🖼',mp3:'🎵',wav:'🎵',mp4:'🎞',mov:'🎞',zip:'🗜',csv:'📊',xlsx:'📊',py:'🧩',js:'🧩',json:'🧩',html:'🌐'};
+
+function cleanLeaked(str){
+ let out=String(str||'').replace(/\[Formatting rule:[\s\S]*?\]\s*/gi,'');
+ if(out.includes('color styling.]'))out=out.split('color styling.]').slice(1).join('color styling.]');
+ return out.trim();
+}
+function b64ToBlobUrl(b64,mime){
+ const bin=atob(b64),bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ return URL.createObjectURL(new Blob([bytes],{type:mime||'application/pdf'}));
+}
+function buildPdfBlob(rawText,defaultTheme='dark'){
+ if(!window.jspdf||!window.jspdf.jsPDF){
+  const b=new Blob([rawText],{type:'text/plain;charset=utf-8'});
+  return{url:URL.createObjectURL(b),size:b.size,mime:'text/plain'};
+ }
+ const {jsPDF}=window.jspdf;
+ const doc=new jsPDF({unit:'mm',format:'a4'});
+ let body=rawText.replace(/^```[a-zA-Z0-9_-]*\s*\n?/,'').replace(/\n?```\s*$/,'').trim();
+ let theme=defaultTheme;
+ const sm=body.match(/^\[STYLE:\s*(dark|executive)\s*\]\s*/i);
+ if(sm){theme=sm[1].toLowerCase();body=body.slice(sm[0].length).trim()}
+ const dark=theme==='dark';
+ const paintBg=()=>{if(dark){doc.setFillColor(11,18,32);doc.rect(0,0,210,297,'F')}};
+ paintBg();
+ let y=18;
+ const need=h=>{if(y+h>280){doc.addPage();paintBg();y=18}};
+ for(const raw of body.split(/\r?\n/)){
+  const line=raw.trim();
+  if(!line){y+=3;continue}
+  if(line.startsWith('# ')){
+   need(14);doc.setFont('helvetica','bold');doc.setFontSize(17);
+   doc.setTextColor(...(dark?[56,189,248]:[15,23,42]));
+   const w=doc.splitTextToSize(line.slice(2).trim(),182);
+   doc.text(w,14,y);y+=w.length*7+2;
+   doc.setDrawColor(...(dark?[56,189,248]:[37,99,235]));
+   doc.line(14,y,196,y);y+=6;
+  }else if(line.startsWith('## ')){
+   need(11);y+=2;doc.setFont('helvetica','bold');doc.setFontSize(13);
+   doc.setTextColor(...(dark?[125,211,252]:[37,99,235]));
+   const w=doc.splitTextToSize(line.slice(3).trim(),182);
+   doc.text(w,14,y);y+=w.length*6+2;
+  }else if(line.startsWith('### ')){
+   need(9);doc.setFont('helvetica','bold');doc.setFontSize(11);
+   doc.setTextColor(...(dark?[125,211,252]:[37,99,235]));
+   const w=doc.splitTextToSize(line.slice(4).trim(),182);
+   doc.text(w,14,y);y+=w.length*5.5+1.5;
+  }else{
+   const clean=line.replace(/^[-*]\s+/,'• ').replace(/^>\s+/,'  ').replace(/\*\*(.+?)\*\*/g,'$1');
+   doc.setFont('helvetica','normal');doc.setFontSize(10);
+   doc.setTextColor(...(dark?[226,232,240]:[30,41,59]));
+   const w=doc.splitTextToSize(clean,182);
+   need(w.length*5.2+2);doc.text(w,14,y);y+=w.length*5.2+1.5;
+  }
+ }
+ const blob=doc.output('blob');
+ return{url:URL.createObjectURL(blob),size:blob.size,mime:'application/pdf'};
+}
+function extractDeliverable(d,userPrompt=''){
+ let fileObj=null;
+ if(d&&d.file&&d.file.base64){
+  const mime=d.file.mime_type||'application/pdf';
+  fileObj={
+   filename:d.file.filename||'RAMI_Document.pdf',
+   mime,
+   url:b64ToBlobUrl(d.file.base64,mime),
+   size:d.file.size_bytes||Math.round(d.file.base64.length*0.75)
+  };
+ }
+ let reply=cleanLeaked((d&&(d.reply||d.response||d.message||d.answer||d.output||d.final_response))||'');
+ const fileRe=/\[FILE:\s*([^\]]+?)\s*\]([\s\S]*?)(?:\[\/FILE\]|$)/i;
+ const m=reply.match(fileRe);
+ if(m){
+  const fname=m[1].trim().split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]/g,'_')||'RAMI_Document.pdf';
+  const body=m[2].trim();
+  reply=(reply.slice(0,m.index)+'\n\n'+reply.slice(m.index+m[0].length)).trim();
+  if(!fileObj){
+   if(fname.toLowerCase().endsWith('.pdf')){
+    const theme=/\b(executive|white|light|clean)\b/i.test(userPrompt)?'executive':'dark';
+    const built=buildPdfBlob(body,theme);
+    fileObj={filename:fname,mime:built.mime,url:built.url,size:built.size};
+   }else{
+    const mime=fname.toLowerCase().endsWith('.html')?'text/html;charset=utf-8':'text/plain;charset=utf-8';
+    const blob=new Blob([body],{type:mime});
+    fileObj={filename:fname,mime,url:URL.createObjectURL(blob),size:blob.size};
+   }
+  }
+ }else if(!fileObj&&Array.isArray(d&&d.steps)){
+  for(const s of d.steps){
+   if(s&&typeof s.output==='string'){
+    const sm=s.output.match(fileRe);
+    if(sm){
+     const fname=sm[1].trim().split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]/g,'_')||'RAMI_Document.pdf';
+     const body=sm[2].trim();
+     if(fname.toLowerCase().endsWith('.pdf')){
+      const theme=/\b(executive|white|light|clean)\b/i.test(userPrompt)?'executive':'dark';
+      const built=buildPdfBlob(body,theme);
+      fileObj={filename:fname,mime:built.mime,url:built.url,size:built.size};
+     }else{
+      const mime=fname.toLowerCase().endsWith('.html')?'text/html;charset=utf-8':'text/plain;charset=utf-8';
+      const blob=new Blob([body],{type:mime});
+      fileObj={filename:fname,mime,url:URL.createObjectURL(blob),size:blob.size};
+     }
+     break;
+    }
+   }
+  }
+ }
+ if(!reply&&fileObj)reply='Generated '+fileObj.filename;
+ return{reply,fileObj};
+}
+
 /* ===== chat ===== */
 const inp=$('#inp'),msgs=$('#msgs');
 inp.oninput=()=>{
@@ -507,9 +632,11 @@ async function send(){
  try{
   const ep=agent?'/api/agent':'/api/chat';
   const d=await jpost(ep,{prompt:txt,history:[...CTX,...H.slice(-8)]},ctl.signal);
-  H.push({role:'user',content:txt},{role:'assistant',content:d.reply||''});
+  const {reply,fileObj}=extractDeliverable(d,txt);
+  d._cleanReply=reply;d._fileObj=fileObj;
+  H.push({role:'user',content:txt},{role:'assistant',content:reply||''});
   fill(m,d);setChips(d.agents_used||[]);setState('idle');
-  if(S.speak)speak(d.reply);
+  if(S.speak)speak(reply);
  }catch(e){
   setChips();
   if(e.name==='AbortError'){m.firstChild.textContent=t('stopped');if(st!=='error')setState('idle')}
@@ -518,17 +645,28 @@ async function send(){
  busy=false;ctl=null;$('#snd').textContent='➤';scr();
 }
 function fill(m,d){
- m.firstChild.textContent=d.reply||'';
+ const reply=d._cleanReply!=null?d._cleanReply:(d.reply||'');
+ m.firstChild.textContent=reply;
+ if(d._fileObj){
+  const fo=d._fileObj,ext=fo.filename.split('.').pop().toLowerCase();
+  const fc=el('div','fcard g'),fm=el('div','fmeta'),fi=el('div','finfo');
+  fi.append(el('div','fname',fo.filename),el('div','fsub',ext.toUpperCase()+' · '+fmt(fo.size||0)));
+  fm.append(el('span','',ICO[ext]||'📄'),fi);
+  const dlBtn=el('a','fdl','⬇ '+t('dl'));
+  dlBtn.href=fo.url;dlBtn.download=fo.filename;dlBtn.target='_blank';dlBtn.rel='noopener';
+  fc.append(fm,dlBtn);m.append(fc);
+ }
  (d.steps||[]).forEach(s=>{
   const a=AG.find(x=>x[0]===s.agent)||['','•',s.agent];
   const c=el('details','card g');c.open=!!S.expand;
-  const out=typeof s.output==='string'?s.output:JSON.stringify(s.output,null,1);
-  c.append(el('summary','',a[1]+' '+a[2]),el('div','ins',s.instruction||''),el('pre','',out));
+  const rawOut=typeof s.output==='string'?s.output:JSON.stringify(s.output,null,1);
+  const out=cleanLeaked(rawOut).replace(/\[FILE:\s*([^\]]+?)\s*\][\s\S]*$/i,'[Generated file: $1]');
+  c.append(el('summary','',a[1]+' '+a[2]),el('div','ins',cleanLeaked(s.instruction||'')),el('pre','',out));
   m.append(c);
  });
  const f=el('div','foot');
  if((d.agents_used||[]).includes('project_creator')){f.append(el('span','badge','✓ '+t('saved')));loadProj()}
- const r=el('button','rp','🔊');r.onclick=()=>{audio();speak(d.reply)};f.append(r);
+ const r=el('button','rp','🔊');r.onclick=()=>{audio();speak(reply)};f.append(r);
  if(d.model||d.worker_model)f.append(el('span','mut',d.model||d.worker_model));
  m.append(f);
 }
@@ -543,8 +681,6 @@ function openD(id){
  id==='dFiles'?loadFiles():loadProj();
 }
 function openModal(){closeAll();$('#modal').classList.add('show');$('#scrim').classList.add('show')}
-const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB';
-const ICO={pdf:'📕',png:'🖼',jpg:'🖼',jpeg:'🖼',gif:'🖼',webp:'🖼',mp3:'🎵',wav:'🎵',mp4:'🎞',mov:'🎞',zip:'🗜',csv:'📊',xlsx:'📊',py:'🧩',js:'🧩',json:'🧩',html:'🧩'};
 let FILES=[];
 async function loadFiles(){
  try{
@@ -976,7 +1112,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
 
 <script>
 (function () {
-  // Neutralize any legacy global frame loop or canvas
   if (typeof window.frame === "function") {
     window.frame = function () {};
   }
@@ -993,7 +1128,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
   const ROWS = isMobile ? 26 : 34;
   const COLS = isMobile ? 28 : 36;
 
-  // Pre-render one glowing sprite (eliminates slow per-particle gradients)
   const sprite = document.createElement("canvas");
   sprite.width = 24;
   sprite.height = 24;
@@ -1005,7 +1139,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
   sctx.fillStyle = grad;
   sctx.fillRect(0, 0, 24, 24);
 
-  // Build clean, symmetrical front-hemisphere holographic face mesh
   const mesh = [];
   const edges = [];
 
@@ -1029,34 +1162,28 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
     const y = ry;
     let z = rz * cosU;
 
-    // Brow ridge
     const brow = Math.exp(-Math.pow((v - 0.20) / 0.075, 2)) * Math.exp(-Math.pow(u / 0.58, 2));
     z += 0.055 * brow;
 
-    // Eye socket recesses
     const eyeV = Math.exp(-Math.pow((v - 0.09) / 0.075, 2));
     const eyeL = Math.exp(-Math.pow((u + 0.27) / 0.13, 2));
     const eyeR = Math.exp(-Math.pow((u - 0.27) / 0.13, 2));
     z -= 0.075 * eyeV * (eyeL + eyeR);
 
-    // Nose bridge & tip
     const noseBridge = Math.exp(-Math.pow((v - 0.02) / 0.15, 2)) * Math.exp(-Math.pow(u / 0.085, 2));
     const noseTip = Math.exp(-Math.pow((v + 0.07) / 0.055, 2)) * Math.exp(-Math.pow(u / 0.095, 2));
     z += 0.085 * noseBridge + 0.075 * noseTip;
 
-    // Cheekbones
     const cheekV = Math.exp(-Math.pow((v + 0.03) / 0.11, 2));
     const cheekU = Math.exp(-Math.pow((Math.abs(u) - 0.42) / 0.15, 2));
     z += 0.04 * cheekV * cheekU;
     x += Math.sign(u) * 0.022 * cheekV * cheekU;
 
-    // Upper & lower lips
     const lipU = Math.exp(-Math.pow(u / 0.19, 2));
     const upperLip = Math.exp(-Math.pow((v + 0.21) / 0.032, 2));
     const lowerLip = Math.exp(-Math.pow((v + 0.27) / 0.036, 2));
     z += (0.045 * upperLip + 0.042 * lowerLip) * lipU;
 
-    // Defined chin
     const chin = Math.exp(-Math.pow((v + 0.43) / 0.09, 2)) * Math.exp(-Math.pow(u / 0.22, 2));
     z += 0.055 * chin;
 
@@ -1086,7 +1213,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
     }
   }
 
-  // Almond eye outlines & glowing irises
   const eyeCoords = [];
   [-0.27, 0.27].forEach((eu) => {
     const center = sampleFace(eu, 0.09);
@@ -1110,7 +1236,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
     }
   });
 
-  // Strict 1:1 square backing resolution
   let size = 280;
   function resize() {
     const stage = document.getElementById("rami-face-stage");
@@ -1124,7 +1249,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
   resize();
   window.addEventListener("resize", resize, { passive: true });
 
-  // Damped pointer look-at
   let targetYaw = 0, targetPitch = 0;
   let yaw = 0, pitch = 0;
 
@@ -1164,7 +1288,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
 
     ctx.clearRect(0, 0, size, size);
 
-    // Outer HUD ring
     const hudR = size * 0.46;
     ctx.beginPath();
     ctx.arc(cx, cx, hudR, 0, Math.PI * 2);
@@ -1172,14 +1295,12 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Rotating HUD arc
     ctx.beginPath();
     ctx.arc(cx, cx, hudR - 6, t * 0.35, t * 0.35 + Math.PI * 0.45);
     ctx.strokeStyle = "rgba(125, 211, 252, 0.32)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Project mesh vertices
     for (let i = 0; i < mesh.length; i++) {
       const p = mesh[i];
       const py = p.isLowerLip ? p.y - speechPulse : p.y;
@@ -1191,7 +1312,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
       proj[i] = { x: cx + x1 * fov * unit, y: cy - y2 * fov * unit, z: z2 };
     }
 
-    // Single batched wireframe stroke
     ctx.beginPath();
     ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
     ctx.lineWidth = 0.75;
@@ -1203,7 +1323,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
     }
     ctx.stroke();
 
-    // Glowing mesh nodes
     for (let i = 0; i < proj.length; i++) {
       const pt = proj[i];
       const depth = Math.max(0.18, Math.min(1, (pt.z + 0.5) * 0.85));
@@ -1212,7 +1331,6 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
       ctx.drawImage(sprite, pt.x - s * 0.5, pt.y - s * 0.5, s, s);
     }
 
-    // Crisp eye apertures & irises
     for (let i = 0; i < eyeCoords.length; i++) {
       const e = eyeCoords[i];
       const x1 = e.x * cosY - e.z * sinY;
@@ -1234,4 +1352,3 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
 })();
 </script>
 </body></html>
-
