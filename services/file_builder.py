@@ -1,273 +1,229 @@
-"""Build styled, well-designed downloadable files from assistant output."""
+"""Server-side file & styled PDF builder for RAMI outbound deliverables."""
 import base64
-from datetime import datetime, timezone
-import io
 import mimetypes
 import re
-import zipfile
+from typing import Any
+
 from fpdf import FPDF
 
 _FILE_BLOCK_RE = re.compile(
-    r"\[FILE:\s*([^\]]+?)\s*\]\s*(.*?)\s*\[/FILE\]",
+    r"\[FILE:\s*([^\]]+?)\s*\](.*?)(?:\[/FILE\]|$)",
     re.DOTALL | re.IGNORECASE,
 )
-_STYLE_TAG_RE = re.compile(r"^\s*\[STYLE:\s*(dark|executive)\s*\]\s*", re.IGNORECASE)
 
-THEMES = {
-    "dark": {
-        "bg": (11, 17, 32),          # Deep slate navy
-        "header_bg": (15, 23, 42),   # Elevated slate
-        "accent": (56, 189, 248),    # Electric cyan
-        "title": (248, 250, 252),    # Crisp white
-        "heading": (125, 211, 252),  # Soft cyan
-        "text": (226, 232, 240),     # Light slate
-        "muted": (148, 163, 184),    # Muted gray-blue
-        "card_bg": (20, 31, 56),     # Callout card fill
-        "table_alt": (17, 26, 48),   # Zebra row fill
-        "border": (51, 65, 85),      # Subtle divider
-    },
-    "executive": {
-        "bg": (255, 255, 255),       # Pure white
-        "header_bg": (15, 23, 42),   # Dark navy banner
-        "accent": (2, 132, 199),     # Royal sky blue
-        "title": (255, 255, 255),    # White on navy banner
-        "heading": (15, 23, 42),     # Deep navy headings
-        "text": (30, 41, 59),        # Charcoal body text
-        "muted": (100, 116, 139),    # Slate gray
-        "card_bg": (240, 249, 255),  # Ice-blue callout fill
-        "table_alt": (248, 250, 252),# Soft row stripe
-        "border": (203, 213, 225),   # Clean rule line
-    },
+_EXPLICIT_PDF_RE = re.compile(r"\bpdf\b", re.IGNORECASE)
+_EXPLICIT_HTML_RE = re.compile(r"\b(html|webpage|web page)\b", re.IGNORECASE)
+_BUILD_VERB_RE = re.compile(
+    r"\b(create|make|generate|export|download|send|build|write|give|turn|convert|save)\b",
+    re.IGNORECASE,
+)
+
+_UNICODE_REPLACEMENTS = {
+    "\u2014": "--",
+    "\u2013": "-",
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2022": "-",
+    "\u2026": "...",
+    "\u00a0": " ",
 }
 
 
-def _safe(text: str) -> str:
-    cleaned = (
-        text.replace("—", "-")
-        .replace("–", "-")
-        .replace("“", '"')
-        .replace("”", '"')
-        .replace("’", "'")
-        .replace("•", "-")
-    )
-    return cleaned.encode("latin-1", "replace").decode("latin-1")
+def _safe_latin1(text: str) -> str:
+    for src, dst in _UNICODE_REPLACEMENTS.items():
+        text = text.replace(src, dst)
+    return text.encode("latin-1", errors="ignore").decode("latin-1")
 
 
-class StyledDocumentPDF(FPDF):
-    def __init__(self, doc_title: str, theme_name: str = "executive"):
-        super().__init__(orientation="P", unit="mm", format="A4")
-        self.doc_title = _safe(doc_title)
-        self.theme = THEMES.get(theme_name, THEMES["executive"])
-        self.set_margins(18, 20, 18)
-        self.set_auto_page_break(auto=True, margin=18)
+def _strip_code_fences(text: str) -> str:
+    cleaned = re.sub(r"^```[a-zA-Z0-9_-]*\s*\n", "", text.strip())
+    cleaned = re.sub(r"\n```\s*$", "", cleaned)
+    return cleaned.strip()
 
-    def header(self):
-        t = self.theme
-        # Full-page background fill (essential for dark theme)
-        self.set_fill_color(*t["bg"])
-        self.rect(0, 0, 210, 297, style="F")
 
-        if self.page_no() == 1:
-            # Top Hero Banner
-            self.set_fill_color(*t["header_bg"])
-            self.rect(0, 0, 210, 40, style="F")
-            # Left & bottom accent bars
-            self.set_fill_color(*t["accent"])
-            self.rect(0, 0, 4, 40, style="F")
-            self.rect(0, 39.2, 210, 0.8, style="F")
+def _derive_filename(body: str, ext: str) -> str:
+    for line in body.splitlines():
+        if line.startswith("# "):
+            raw = re.sub(r"[^A-Za-z0-9_-]+", "_", line[2:].strip()).strip("_")
+            if raw:
+                return f"{raw[:45]}.{ext}"
+    return f"RAMI_Document.{ext}"
 
-            self.set_xy(18, 11)
-            self.set_font("Helvetica", "B", 18)
-            self.set_text_color(*t["title"])
-            self.cell(0, 9, self.doc_title, new_x="LMARGIN", new_y="NEXT")
 
-            stamp = datetime.now(timezone.utc).strftime("%B %d, %Y")
-            self.set_x(18)
-            self.set_font("Helvetica", "", 9)
-            self.set_text_color(*t["accent"])
-            self.cell(0, 5, f"RAMI INTELLIGENCE BRIEF  |  {stamp.upper()}", new_x="LMARGIN", new_y="NEXT")
-            self.set_y(48)
+class _StyledPDF(FPDF):
+    def __init__(self, theme: str = "dark", doc_title: str = "RAMI Document") -> None:
+        super().__init__()
+        self.theme = theme
+        self.doc_title = _safe_latin1(doc_title)
+        self.set_auto_page_break(auto=True, margin=16)
+
+    def header(self) -> None:
+        if self.theme == "dark":
+            self.set_fill_color(11, 18, 32)
+            self.rect(0, 0, 210, 297, "F")
+            self.set_text_color(56, 189, 248)
         else:
-            self.set_xy(18, 10)
-            self.set_font("Helvetica", "B", 8)
-            self.set_text_color(*t["muted"])
-            self.cell(0, 5, self.doc_title.upper(), align="R", new_x="LMARGIN", new_y="NEXT")
-            self.set_y(18)
+            self.set_text_color(30, 58, 138)
+        self.set_font("Helvetica", "B", 8)
+        self.cell(0, 6, f"RAMI AI  |  {self.doc_title[:65]}", align="R")
+        self.ln(8)
 
-    def footer(self):
-        t = self.theme
-        self.set_y(-13)
-        self.set_draw_color(*t["border"])
-        self.line(18, self.get_y(), 192, self.get_y())
-        self.set_y(-11)
+    def footer(self) -> None:
+        self.set_y(-12)
+        if self.theme == "dark":
+            self.set_text_color(148, 163, 184)
+        else:
+            self.set_text_color(100, 116, 139)
         self.set_font("Helvetica", "", 8)
-        self.set_text_color(*t["muted"])
-        self.cell(90, 5, "Generated by RAMI AI", align="L")
-        self.cell(84, 5, f"Page {self.page_no()} of {{nb}}", align="R")
+        self.cell(0, 8, f"Page {self.page_no()}", align="C")
 
 
-def _build_styled_pdf(body: str, fallback_title: str) -> bytes:
-    style_match = _STYLE_TAG_RE.match(body)
-    theme_name = style_match.group(1).lower() if style_match else "executive"
-    content = _STYLE_TAG_RE.sub("", body).strip()
+def _render_styled_pdf(
+    raw_markdown: str, fallback_title: str, default_theme: str = "dark"
+) -> bytes:
+    theme = default_theme
+    body = _strip_code_fences(raw_markdown)
 
-    lines = content.splitlines()
-    doc_title = fallback_title
-    if lines and lines[0].startswith("# "):
-        doc_title = lines[0][2:].strip()
-        lines = lines[1:]
+    style_match = re.match(
+        r"^\[STYLE:\s*(dark|executive)\s*\]\s*", body, re.IGNORECASE
+    )
+    if style_match:
+        theme = style_match.group(1).lower()
+        body = body[style_match.end() :].strip()
 
-    pdf = StyledDocumentPDF(doc_title=doc_title, theme_name=theme_name)
-    pdf.alias_nb_pages()
+    title = fallback_title
+    for line in body.splitlines():
+        if line.startswith("# "):
+            title = line[2:].strip()
+            break
+
+    pdf = _StyledPDF(theme=theme, doc_title=title)
     pdf.add_page()
-    t = pdf.theme
 
-    i = 0
-    while i < len(lines):
-        raw = lines[i].rstrip()
-        stripped = raw.strip()
+    if theme == "dark":
+        h1_rgb = (56, 189, 248)
+        h2_rgb = (125, 211, 252)
+        text_rgb = (226, 232, 240)
+        card_fill = (19, 31, 54)
+        border_rgb = (56, 189, 248)
+    else:
+        h1_rgb = (15, 23, 42)
+        h2_rgb = (37, 99, 235)
+        text_rgb = (30, 41, 59)
+        card_fill = (241, 245, 249)
+        border_rgb = (37, 99, 235)
+
+    for raw_line in body.splitlines():
+        line = _safe_latin1(raw_line.rstrip())
+        stripped = line.strip()
 
         if not stripped:
             pdf.ln(3)
-            i += 1
             continue
 
-        # Section Heading (##)
-        if stripped.startswith("## "):
-            pdf.ln(3)
-            heading_text = _safe(stripped[3:].strip())
-            y = pdf.get_y()
-            pdf.set_fill_color(*t["accent"])
-            pdf.rect(18, y + 1, 2.2, 6.5, style="F")
-            pdf.set_x(23)
-            pdf.set_font("Helvetica", "B", 13)
-            pdf.set_text_color(*t["heading"])
-            pdf.multi_cell(0, 7.5, heading_text)
-            pdf.ln(1.5)
-            i += 1
-            continue
-
-        # Sub-heading (###)
-        if stripped.startswith("### "):
+        if stripped.startswith("# "):
+            pdf.set_font("Helvetica", "B", 18)
+            pdf.set_text_color(*h1_rgb)
+            pdf.multi_cell(0, 9, stripped[2:].strip())
+            pdf.set_draw_color(*border_rgb)
+            pdf.line(10, pdf.get_y() + 1, 200, pdf.get_y() + 1)
+            pdf.ln(5)
+        elif stripped.startswith("## "):
             pdf.ln(2)
-            pdf.set_x(18)
-            pdf.set_font("Helvetica", "B", 11)
-            pdf.set_text_color(*t["accent"])
-            pdf.multi_cell(0, 6.5, _safe(stripped[4:].strip()))
+            pdf.set_font("Helvetica", "B", 13)
+            pdf.set_text_color(*h2_rgb)
+            pdf.multi_cell(0, 7, stripped[3:].strip())
             pdf.ln(1)
-            i += 1
-            continue
-
-        # Callout Card (> )
-        if stripped.startswith("> "):
-            quote_lines = []
-            while i < len(lines) and lines[i].strip().startswith("> "):
-                quote_lines.append(lines[i].strip()[2:])
-                i += 1
-            quote_text = _safe(" ".join(quote_lines))
-            pdf.ln(1.5)
-            start_y = pdf.get_y()
-            pdf.set_x(23)
+        elif stripped.startswith("### "):
+            pdf.set_font("Helvetica", "B", 11)
+            pdf.set_text_color(*h2_rgb)
+            pdf.multi_cell(0, 6, stripped[4:].strip())
+        elif stripped.startswith("> "):
+            pdf.set_fill_color(*card_fill)
+            pdf.set_text_color(*text_rgb)
             pdf.set_font("Helvetica", "I", 10)
-            pdf.set_text_color(*t["text"])
-            pdf.set_fill_color(*t["card_bg"])
-            pdf.multi_cell(169, 6, quote_text, fill=True)
-            end_y = pdf.get_y()
-            pdf.set_fill_color(*t["accent"])
-            pdf.rect(18, start_y, 3, end_y - start_y, style="F")
-            pdf.ln(2.5)
-            continue
-
-        # Markdown Table (| col | col |)
-        if stripped.startswith("|") and "|" in stripped[1:]:
-            table_rows = []
-            while i < len(lines) and lines[i].strip().startswith("|"):
-                row_str = lines[i].strip().strip("|")
-                cells = [c.strip() for c in row_str.split("|")]
-                # Skip separator row like |---|---|
-                if not all(set(c) <= {"-", ":", " "} for c in cells):
-                    table_rows.append(cells)
-                i += 1
-            if table_rows:
-                pdf.ln(2)
-                col_count = max(len(r) for r in table_rows)
-                col_w = 174 / max(1, col_count)
-                for r_idx, row in enumerate(table_rows):
-                    pdf.set_x(18)
-                    if r_idx == 0:
-                        pdf.set_fill_color(*t["header_bg"])
-                        pdf.set_text_color(*t["title"])
-                        pdf.set_font("Helvetica", "B", 9.5)
-                    else:
-                        fill = t["table_alt"] if r_idx % 2 == 1 else t["bg"]
-                        pdf.set_fill_color(*fill)
-                        pdf.set_text_color(*t["text"])
-                        pdf.set_font("Helvetica", "", 9.5)
-                    for c_idx in range(col_count):
-                        val = _safe(row[c_idx]) if c_idx < len(row) else ""
-                        pdf.cell(col_w, 7.5, f" {val[:42]}", border=0, fill=True)
-                    pdf.ln(7.5)
-                pdf.ln(2.5)
-            continue
-
-        # Bullet Point (- or *)
-        if stripped.startswith("- ") or stripped.startswith("* "):
-            bullet_text = _safe(stripped[2:].replace("**", ""))
-            y = pdf.get_y()
-            pdf.set_fill_color(*t["accent"])
-            pdf.circle(20.5, y + 3, 1.1, style="F")
-            pdf.set_x(24)
-            pdf.set_font("Helvetica", "", 10.5)
-            pdf.set_text_color(*t["text"])
-            pdf.multi_cell(0, 6, bullet_text)
-            pdf.ln(0.8)
-            i += 1
-            continue
-
-        # Standard Paragraph
-        clean_para = _safe(stripped.replace("**", ""))
-        pdf.set_x(18)
-        pdf.set_font("Helvetica", "", 10.5)
-        pdf.set_text_color(*t["text"])
-        pdf.multi_cell(0, 6.2, clean_para)
-        pdf.ln(1.2)
-        i += 1
+            pdf.multi_cell(0, 6, f"  {stripped[2:].strip()}", fill=True)
+            pdf.ln(2)
+        elif stripped.startswith(("- ", "* ")):
+            pdf.set_font("Helvetica", "", 10)
+            pdf.set_text_color(*text_rgb)
+            pdf.multi_cell(0, 6, f"  -  {stripped[2:].strip()}")
+        elif stripped.startswith("|") and stripped.endswith("|"):
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            if all(set(c) <= {"-", ":"} for c in cells if c):
+                continue
+            pdf.set_fill_color(*card_fill)
+            pdf.set_text_color(*text_rgb)
+            pdf.set_font("Helvetica", "B", 9)
+            col_w = max(25.0, 190.0 / max(1, len(cells)))
+            for cell in cells:
+                pdf.cell(col_w, 7, cell[:32], border=1, fill=True)
+            pdf.ln()
+        else:
+            clean_p = re.sub(r"\*\*(.+?)\*\*", r"\1", stripped)
+            pdf.set_font("Helvetica", "", 10)
+            pdf.set_text_color(*text_rgb)
+            pdf.multi_cell(0, 6, clean_p)
 
     return bytes(pdf.output())
 
 
-def extract_and_build_file(reply_text: str) -> tuple[str, dict | None]:
+def extract_and_build_file(
+    reply_text: str, user_prompt: str = ""
+) -> tuple[str, dict[str, Any] | None]:
+    """Extract [FILE:filename.ext]...[/FILE] or auto-build requested PDF/HTML."""
+    if not reply_text:
+        return "", None
+
     match = _FILE_BLOCK_RE.search(reply_text)
-    if not match:
+    if match:
+        raw_name = match.group(1).strip().split("/")[-1].split("\\")[-1]
+        filename = re.sub(r"[^A-Za-z0-9._-]", "_", raw_name) or "rami_output.txt"
+        content = _strip_code_fences(match.group(2))
+        cleaned_reply = (
+            reply_text[: match.start()].rstrip()
+            + "\n\n"
+            + reply_text[match.end() :].lstrip()
+        ).strip()
+    elif (
+        user_prompt
+        and len(reply_text.strip()) >= 100
+        and _BUILD_VERB_RE.search(user_prompt)
+        and (_EXPLICIT_PDF_RE.search(user_prompt) or _EXPLICIT_HTML_RE.search(user_prompt))
+    ):
+        ext = "pdf" if _EXPLICIT_PDF_RE.search(user_prompt) else "html"
+        content = _strip_code_fences(reply_text)
+        filename = _derive_filename(content, ext)
+        cleaned_reply = f"Generated **{filename}**."
+    else:
         return reply_text, None
 
-    raw_name = match.group(1).strip().strip('"').strip("'")
-    filename = re.sub(r"[^A-Za-z0-9._-]", "_", raw_name) or "rami_document.pdf"
-    body = match.group(2).strip()
-    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "txt"
+    default_theme = (
+        "executive"
+        if re.search(r"\b(executive|white|light|clean)\b", user_prompt, re.IGNORECASE)
+        else "dark"
+    )
 
-    if ext == "pdf":
-        title_guess = filename.rsplit(".", 1)[0].replace("_", " ").title()
-        raw_bytes = _build_styled_pdf(body, fallback_title=title_guess)
+    if filename.lower().endswith(".pdf"):
+        file_bytes = _render_styled_pdf(
+            content, fallback_title=filename, default_theme=default_theme
+        )
         mime_type = "application/pdf"
-    elif ext == "zip":
-        mem = io.BytesIO()
-        inner_name = filename[:-4] + ".txt" if filename.lower().endswith(".zip") else "output.txt"
-        with zipfile.ZipFile(mem, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr(inner_name, body)
-        raw_bytes = mem.getvalue()
-        mime_type = "application/zip"
     else:
-        raw_bytes = body.encode("utf-8")
-        mime_type = mimetypes.guess_type(filename)[0] or "text/plain;charset=utf-8"
+        file_bytes = content.encode("utf-8")
+        mime_type = mimetypes.guess_type(filename)[0] or "text/plain; charset=utf-8"
 
-    cleaned_reply = _FILE_BLOCK_RE.sub("", reply_text).strip()
+    b64_data = base64.b64encode(file_bytes).decode("ascii")
     if not cleaned_reply:
-        cleaned_reply = f"I have designed and prepared `{filename}` for you."
+        cleaned_reply = f"Generated **{filename}** ({len(file_bytes):,} bytes)."
 
-    return cleaned_reply, {
+    file_payload = {
         "filename": filename,
         "mime_type": mime_type,
-        "size_bytes": len(raw_bytes),
-        "base64": base64.b64encode(raw_bytes).decode("ascii"),
+        "base64": b64_data,
+        "data_url": f"data:{mime_type};base64,{b64_data}",
+        "size_bytes": len(file_bytes),
     }
+    return cleaned_reply, file_payload
