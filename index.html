@@ -1351,4 +1351,59 @@ setMode(S.mode);applyUI();setState(S.token?'idle':'error');addMsg('ai',t('hi'));
   requestAnimationFrame(render);
 })();
 </script>
+<div id="rami-lock" style="position:fixed;inset:0;z-index:9999;background:#05070C;display:flex;align-items:center;justify-content:center;padding:24px;">
+  <div style="width:min(360px,100%);padding:24px;border-radius:20px;background:rgba(14,18,27,.95);border:1px solid rgba(56,189,248,.35);text-align:center;display:flex;flex-direction:column;gap:14px;">
+    <div style="letter-spacing:6px;font-weight:700;font-size:16px;color:#38BDF8;">RAMI</div>
+    <div style="font-size:13px;opacity:.75;">Private Instance — Enter Service Token</div>
+    <input id="lock-in" type="password" placeholder="X-Service-Token" dir="ltr" autocapitalize="off"
+      style="width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e8eef7;font-size:16px;outline:none;">
+    <button id="lock-btn" type="button"
+      style="padding:11px;border-radius:999px;border:0;background:#38BDF8;color:#05070C;font-weight:700;font-size:14px;cursor:pointer;">
+      Unlock
+    </button>
+    <div id="lock-err" style="font-size:12px;color:#F59E0B;min-height:16px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const gate = document.getElementById("rami-lock");
+  const inp = document.getElementById("lock-in");
+  const btn = document.getElementById("lock-btn");
+  const err = document.getElementById("lock-err");
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("jv") || "{}"); } catch {}
+
+  async function verifyAndUnlock(tok) {
+    const token = (tok || "").trim();
+    if (!token) { err.textContent = "Token required"; return; }
+    btn.disabled = true;
+    btn.textContent = "Verifying...";
+    err.textContent = "";
+    try {
+      const base = (saved.base || "https://logosiqai.vercel.app").replace(/\/+$/, "");
+      const res = await fetch(base + "/api/projects", {
+        headers: { "X-Service-Token": token }
+      });
+      if (!res.ok) throw new Error("Access denied (" + res.status + ")");
+      saved.token = token;
+      localStorage.setItem("jv", JSON.stringify(saved));
+      if (typeof S === "object") { S.token = token; }
+      const tokField = document.getElementById("tok");
+      if (tokField) tokField.value = token;
+      if (typeof setState === "function") setState("idle");
+      gate.remove();
+    } catch (e) {
+      err.textContent = e.message || "Invalid token";
+      btn.disabled = false;
+      btn.textContent = "Unlock";
+    }
+  }
+
+  if (saved.token) {
+    verifyAndUnlock(saved.token);
+  }
+  btn.onclick = () => verifyAndUnlock(inp.value);
+  inp.onkeydown = (e) => { if (e.key === "Enter") verifyAndUnlock(inp.value); };
+})();
+</script>
 </body></html>
