@@ -15,7 +15,6 @@ from app.security import declare_openapi_auth
 from services.file_builder import extract_and_build_file
 
 
-
 router = APIRouter(dependencies=[Depends(declare_openapi_auth)])
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
@@ -107,7 +106,7 @@ async def create_chat_completion(payload: ChatRequest, request: Request):
 
     choice = completion.choices[0] if completion.choices else None
     raw_reply = _clean_text((choice.message.content if choice and choice.message else "") or "")
-    reply, file_payload = extract_and_build_file(raw_reply)
+    reply, file_payload = extract_and_build_file(raw_reply, user_prompt=payload.prompt)
 
     usage = None
     if completion.usage is not None:
@@ -147,13 +146,27 @@ async def run_multi_agent(payload: ChatRequest, request: Request):
         raise HTTPException(status_code=502, detail=f"Agent provider error: {exc}") from exc
 
     if isinstance(result, dict):
+        file_payload = None
         for key in ("reply", "response", "message"):
             if isinstance(result.get(key), str) and result[key]:
-                cleaned_text, file_payload = extract_and_build_file(result[key])
+                cleaned_text, file_payload = extract_and_build_file(
+                    result[key], user_prompt=payload.prompt
+                )
                 result[key] = cleaned_text
                 if file_payload is not None:
                     result["file"] = file_payload
                 break
+
+        if file_payload is None and isinstance(result.get("steps"), list):
+            for step in result["steps"]:
+                step_out = step.get("output", "") if isinstance(step, dict) else ""
+                if "[FILE:" in step_out.upper():
+                    _, step_file = extract_and_build_file(
+                        step_out, user_prompt=payload.prompt
+                    )
+                    if step_file is not None:
+                        result["file"] = step_file
+                        break
 
     return result
 
