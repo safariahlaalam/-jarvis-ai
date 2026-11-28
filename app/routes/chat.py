@@ -1,6 +1,7 @@
 """Chat, Multi-Agent Orchestrator, and Neural TTS endpoints."""
 import os
 import re
+from typing import Any
 
 import edge_tts
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -37,18 +38,6 @@ _FILE_INTENT_RE = re.compile(
 )
 
 _META_KEYS = {"model", "provider", "status", "error", "request_id", "route", "mode"}
-_TEXT_KEYS = {
-    "reply",
-    "response",
-    "message",
-    "answer",
-    "output",
-    "final_response",
-    "final_answer",
-    "content",
-    "result",
-    "text",
-}
 
 
 class TTSRequest(BaseModel):
@@ -59,14 +48,59 @@ class TTSRequest(BaseModel):
 
 
 def _strip_leaked_instruction(text: str) -> str:
-    cleaned = re.sub(r"\[Formatting rule:[\s\S]*?\]\s*", "", text).strip()
-    if "color styling.]" in cleaned[:700]:
-        cleaned = cleaned.split("color styling.]", 1)[1].strip()
-    return cleaned
+    cleaned = re.sub(
+        r"\[Formatting rule:[\s\S]*?color styling\.\]\s*",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if "color styling.]" in cleaned[:1000]:
+        cleaned = cleaned.split("color styling.]", 1)[1]
+    cleaned = re.sub(r"\[Formatting rule:[^\]]*\]\s*", "", cleaned)
+    return cleaned.strip()
+
+
+def _build_file_safe(
+    text: str, user_prompt: str = ""
+) -> tuple[str, dict[str, Any] | None]:
+    try:
+        return extract_and_build_file(text, user_prompt=user_prompt)
+    except TypeError:
+        return extract_and_build_file(text)
+
+
+def _extract_recursive(
+    node: Any, user_prompt: str, found_file: dict[str, Any] | None = None
+) -> tuple[Any, dict[str, Any] | None]:
+    if isinstance(node, str):
+        cleaned = _strip_leaked_instruction(node)
+        if "[FILE:" in cleaned.upper() or len(cleaned) >= 100:
+            text, built = _build_file_safe(cleaned, user_prompt=user_prompt)
+            return text, (found_file or built)
+        return cleaned, found_file
+
+    if isinstance(node, list):
+        out = []
+        for item in node:
+            new_item, found_file = _extract_recursive(item, user_prompt, found_file)
+            out.append(new_item)
+        return out, found_file
+
+    if isinstance(node, dict):
+        for k, v in list(node.items()):
+            if k in _META_KEYS or k == "file":
+                continue
+            node[k], found_file = _extract_recursive(v, user_prompt, found_file)
+        return node, found_file
+
+    return node, found_file
 
 
 def _prepare_speech_text(text: str) -> str:
     cleaned = _clean_text(text)
+    cleaned = re.sub(
+        r"\[FILE:[^\]]+\][\s\S]*?(?:\[/FILE\]|$)", " ", cleaned, flags=re.IGNORECASE
+    )
     cleaned = re.sub(r"```[\s\S]*?```", " ", cleaned)
     cleaned = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", cleaned)
     cleaned = re.sub(r"[#*_`~>|]", " ", cleaned)
@@ -126,9 +160,11 @@ async def create_chat_completion(payload: ChatRequest, request: Request):
         raise HTTPException(status_code=502, detail=f"AI provider error: {exc}") from exc
 
     choice = completion.choices[0] if completion.choices else None
-    raw_reply = _clean_text((choice.message.content if choice and choice.message else "") or "")
+    raw_reply = _clean_text(
+        (choice.message.content if choice and choice.message else "") or ""
+    )
     raw_reply = _strip_leaked_instruction(raw_reply)
-    reply, file_payload = extract_and_build_file(raw_reply, user_prompt=payload.prompt)
+    reply, file_payload = _build_file_safe(raw_reply, user_prompt=payload.prompt)
 
     usage = None
     if completion.usage is not None:
@@ -160,7 +196,9 @@ async def run_multi_agent(payload: ChatRequest, request: Request):
     history = [{"role": msg.role, "content": msg.content} for msg in payload.history]
     agent_prompt = payload.prompt
     if _FILE_INTENT_RE.search(payload.prompt):
-        agent_prompt = f"{payload.prompt}\n\n[Formatting rule: {FILE_GENERATION_INSTRUCTION}]"
+        agent_prompt = (
+            f"{payload.prompt}\n\n[Formatting rule: {FILE_GENERATION_INSTRUCTION}]"
+        )
 
     try:
         result = await orchestrator.run(prompt=agent_prompt, history=history)
@@ -173,31 +211,9 @@ async def run_multi_agent(payload: ChatRequest, request: Request):
         result = result.dict()
 
     if isinstance(result, dict):
-        file_payload = None
-        for key, val in list(result.items()):
-            if key in _META_KEYS or not isinstance(val, str) or not val.strip():
-                continue
-            if "[FILE:" in val.upper() or key in _TEXT_KEYS:
-                clean_val = _strip_leaked_instruction(val)
-                cleaned_text, built_file = extract_and_build_file(
-                    clean_val, user_prompt=payload.prompt
-                )
-                result[key] = cleaned_text
-                if built_file is not None and file_payload is None:
-                    file_payload = built_file
-                    result["file"] = built_file
-
-        if file_payload is None and isinstance(result.get("steps"), list):
-            for step in result["steps"]:
-                step_out = step.get("output", "") if isinstance(step, dict) else ""
-                if "[FILE:" in step_out.upper():
-                    _, step_file = extract_and_build_file(
-                        _strip_leaked_instruction(step_out),
-                        user_prompt=payload.prompt,
-                    )
-                    if step_file is not None:
-                        result["file"] = step_file
-                        break
+        result, file_payload = _extract_recursive(result, payload.prompt)
+        if file_payload is not None:
+            result["file"] = file_payload
 
     return result
 
