@@ -12,7 +12,8 @@ from app.errors import not_configured_response
 from app.orchestrator import JarvisOrchestrator, _clean_text
 from app.schemas import ChatRequest
 from app.security import declare_openapi_auth
-from app.services.file_builder import extract_and_build_file
+from services.file_builder import extract_and_build_file
+
 
 
 router = APIRouter(dependencies=[Depends(declare_openapi_auth)])
