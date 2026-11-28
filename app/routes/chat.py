@@ -18,7 +18,7 @@ from services.file_builder import extract_and_build_file
 router = APIRouter(dependencies=[Depends(declare_openapi_auth)])
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
-DEFAULT_CODER_MODEL = "qwen/qwen3.8-27b"
+DEFAULT_CODER_MODEL = "llama-3.3-70b-versatile"
 DEFAULT_STRATEGIST_MODEL = "openai/gpt-oss-120b"
 DEFAULT_SYSTEM_PROMPT = "You are Jarvis, a concise, helpful personal AI assistant."
 
@@ -36,12 +36,33 @@ _FILE_INTENT_RE = re.compile(
     re.IGNORECASE,
 )
 
+_META_KEYS = {"model", "provider", "status", "error", "request_id", "route", "mode"}
+_TEXT_KEYS = {
+    "reply",
+    "response",
+    "message",
+    "answer",
+    "output",
+    "final_response",
+    "final_answer",
+    "content",
+    "result",
+    "text",
+}
+
 
 class TTSRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=4000)
     voice: str | None = Field(default=None)
     rate: str = Field(default="+0%")
     pitch: str = Field(default="+0Hz")
+
+
+def _strip_leaked_instruction(text: str) -> str:
+    cleaned = re.sub(r"\[Formatting rule:[\s\S]*?\]\s*", "", text).strip()
+    if "color styling.]" in cleaned[:700]:
+        cleaned = cleaned.split("color styling.]", 1)[1].strip()
+    return cleaned
 
 
 def _prepare_speech_text(text: str) -> str:
@@ -106,6 +127,7 @@ async def create_chat_completion(payload: ChatRequest, request: Request):
 
     choice = completion.choices[0] if completion.choices else None
     raw_reply = _clean_text((choice.message.content if choice and choice.message else "") or "")
+    raw_reply = _strip_leaked_instruction(raw_reply)
     reply, file_payload = extract_and_build_file(raw_reply, user_prompt=payload.prompt)
 
     usage = None
@@ -145,24 +167,33 @@ async def run_multi_agent(payload: ChatRequest, request: Request):
     except OpenAIError as exc:
         raise HTTPException(status_code=502, detail=f"Agent provider error: {exc}") from exc
 
+    if hasattr(result, "model_dump"):
+        result = result.model_dump()
+    elif hasattr(result, "dict"):
+        result = result.dict()
+
     if isinstance(result, dict):
         file_payload = None
-        for key in ("reply", "response", "message"):
-            if isinstance(result.get(key), str) and result[key]:
-                cleaned_text, file_payload = extract_and_build_file(
-                    result[key], user_prompt=payload.prompt
+        for key, val in list(result.items()):
+            if key in _META_KEYS or not isinstance(val, str) or not val.strip():
+                continue
+            if "[FILE:" in val.upper() or key in _TEXT_KEYS:
+                clean_val = _strip_leaked_instruction(val)
+                cleaned_text, built_file = extract_and_build_file(
+                    clean_val, user_prompt=payload.prompt
                 )
                 result[key] = cleaned_text
-                if file_payload is not None:
-                    result["file"] = file_payload
-                break
+                if built_file is not None and file_payload is None:
+                    file_payload = built_file
+                    result["file"] = built_file
 
         if file_payload is None and isinstance(result.get("steps"), list):
             for step in result["steps"]:
                 step_out = step.get("output", "") if isinstance(step, dict) else ""
                 if "[FILE:" in step_out.upper():
                     _, step_file = extract_and_build_file(
-                        step_out, user_prompt=payload.prompt
+                        _strip_leaked_instruction(step_out),
+                        user_prompt=payload.prompt,
                     )
                     if step_file is not None:
                         result["file"] = step_file
