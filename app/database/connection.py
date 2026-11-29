@@ -21,6 +21,20 @@ def get_db_connection() -> Iterator[psycopg.Connection]:
         yield conn
 
 
+def database_component_status() -> dict[str, Any]:
+    """Return PostgreSQL connectivity status for /api/health."""
+    if not get_database_url():
+        return {"status": "unconfigured", "ok": False}
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1;")
+                cur.fetchone()
+        return {"status": "ok", "ok": True}
+    except Exception as exc:
+        return {"status": "error", "ok": False, "detail": str(exc)}
+
+
 def ensure_workspace_schema() -> bool:
     """Idempotently create or upgrade tables for Company Workspaces, Auto-Reports, and Memory."""
     if not get_database_url():
