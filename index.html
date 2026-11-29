@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#05070C" />
+  <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>LOGOS — R.A.M.I Business & Financial Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Cpath d='M17 50L32 14L47 50M13 50H22M42 50H51' stroke='%23FFFFFF' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Libraries for World-Class Markdown Formatting, Excel Export/Parsing, and Arabic/English PDF Reports -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Libraries for Markdown Formatting, Multi-Format Spreadsheets/DBs (XLSX, ODS, DBF, CSV), SQLite WASM, and PDF Reports -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
@@ -24,7 +26,7 @@
       --danger: #EF4444;
       --line: rgba(255, 255, 255, 0.11);
       --line-strong: rgba(255, 255, 255, 0.2);
-      --glass: rgba(13, 18, 29, 0.82);
+      --glass: rgba(13, 18, 29, 0.86);
       --glass-solid: #0D121D;
     }
 
@@ -44,7 +46,9 @@
       color: #eef3fa;
       font-family: "Cairo", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 16px;
-      line-height: 1.65;
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       overflow: hidden;
     }
 
@@ -65,7 +69,7 @@
       height: 24px;
     }
 
-    /* Background Canvas + Modern LOGOS Centerpiece Emblem */
+    /* Background Canvas + White Lambda on Black Background Centerpiece Emblem */
     #cv {
       position: fixed;
       inset: 0;
@@ -84,14 +88,14 @@
       justify-content: center;
       pointer-events: none;
       z-index: 1;
-      opacity: 0.24;
+      opacity: 0.32;
       transition: opacity 0.45s ease, transform 0.45s ease;
     }
 
     body.orch .bg-logos-stage,
     body.speak .bg-logos-stage,
     body.listen .bg-logos-stage {
-      opacity: 0.42;
+      opacity: 0.48;
       transform: scale(1.04);
     }
 
@@ -102,8 +106,8 @@
 
     .logos-emblem-wrap {
       position: relative;
-      width: 220px;
-      height: 220px;
+      width: 210px;
+      height: 210px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -113,7 +117,7 @@
       position: absolute;
       inset: 0;
       border-radius: 50%;
-      border: 1.5px dashed color-mix(in srgb, var(--acc) 55%, transparent);
+      border: 1.5px dashed rgba(255, 255, 255, 0.35);
       animation: spinSlow 28s linear infinite;
     }
 
@@ -121,24 +125,36 @@
       position: absolute;
       inset: 22px;
       border-radius: 50%;
-      border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+      border: 1px solid color-mix(in srgb, var(--acc) 45%, transparent);
       animation: spinReverse 18s linear infinite;
+    }
+
+    .lambda-black-medallion {
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: #000000;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 36px rgba(0, 0, 0, 0.95), 0 0 24px rgba(255, 255, 255, 0.14);
     }
 
     body.orch .logos-ring-outer {
       animation-duration: 6s;
-      border-color: var(--acc);
+      border-color: #ffffff;
     }
 
-    body.speak .logos-emblem-core {
+    body.speak .lambda-black-medallion {
       animation: corePulse 0.85s ease-in-out infinite alternate;
     }
 
     @keyframes spinSlow { to { transform: rotate(360deg); } }
     @keyframes spinReverse { to { transform: rotate(-360deg); } }
     @keyframes corePulse {
-      from { transform: scale(0.97); filter: drop-shadow(0 0 12px var(--acc)); }
-      to { transform: scale(1.06); filter: drop-shadow(0 0 28px var(--acc)); }
+      from { transform: scale(0.97); box-shadow: 0 0 18px rgba(255, 255, 255, 0.25); }
+      to { transform: scale(1.06); box-shadow: 0 0 34px rgba(255, 255, 255, 0.55); }
     }
 
     .logos-wordmark-bg {
@@ -148,8 +164,8 @@
       font-weight: 800;
       letter-spacing: 12px;
       padding-inline-start: 12px;
-      color: var(--acc);
-      text-shadow: 0 0 24px color-mix(in srgb, var(--acc) 60%, transparent);
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(255, 255, 255, 0.35);
     }
 
     .logos-sub-bg {
@@ -199,17 +215,18 @@
       gap: 11px;
     }
 
+    /* Pure Black Background with White Lambda Symbol */
     .brand-icon-box {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
-      background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 28%, #0d121d), rgba(245, 158, 11, 0.18));
-      border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent);
+      background: #000000;
+      border: 1.5px solid rgba(255, 255, 255, 0.32);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--acc);
-      box-shadow: 0 0 20px -4px color-mix(in srgb, var(--acc) 50%, transparent);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8), 0 0 14px -4px rgba(255, 255, 255, 0.25);
     }
 
     .logo {
@@ -218,7 +235,6 @@
       font-weight: 800;
       font-size: 19px;
       color: #ffffff;
-      text-shadow: 0 0 18px color-mix(in srgb, var(--acc) 65%, transparent);
       line-height: 1.1;
     }
 
@@ -333,7 +349,7 @@
       animation: pl 1.1s infinite alternate;
     }
 
-    /* Public-Friendly Agent Role Chips */
+    /* Specialist Agent Status Bar (Visual Indicator Only in Project Multi-Agent Mode) */
     .chips {
       display: flex;
       gap: 7px;
@@ -481,6 +497,45 @@
       color: #ffffff;
     }
 
+    /* Supported Business Database Format Badges */
+    .fmt-badges-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .fmt-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line-strong);
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .fmt-pill.db {
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.09);
+    }
+
+    .fmt-pill.sheet {
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.09);
+    }
+
+    .fmt-pill.erp {
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.09);
+    }
+
     /* Direct Zero-AI Clarifying Question Wizard */
     .clarify-card {
       border-radius: 18px;
@@ -616,7 +671,6 @@
       gap: 10px;
     }
 
-    /* When Fullscreen Chat is active: hide all outer chrome so chat covers 100% of viewport */
     body.chat-fullscreen-active .top,
     body.chat-fullscreen-active .bg-logos-stage,
     body.chat-fullscreen-active .gen-advisor-strip,
@@ -639,7 +693,7 @@
 
     .dock.fullscreen-chat #msgs {
       font-size: 16.5px;
-      line-height: 1.85;
+      line-height: 1.92;
     }
 
     /* Chat Viewport Wrapper with In-Chat Fullscreen Button */
@@ -693,13 +747,13 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
       scrollbar-width: thin;
       padding: 44px 2px 6px;
     }
 
     .m {
-      max-width: 94%;
+      max-width: 96%;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -716,12 +770,12 @@
     }
 
     .bub {
-      padding: 15px 19px;
-      font-size: 15.5px;
-      line-height: 1.75;
+      padding: 18px 22px;
+      font-size: 16px;
+      line-height: 1.9;
       word-break: normal;
       overflow-wrap: break-word;
-      border-radius: 20px;
+      border-radius: 22px;
       width: fit-content;
       max-width: 100%;
     }
@@ -731,15 +785,78 @@
       background: color-mix(in srgb, var(--acc) 18%, rgba(15, 23, 42, 0.88));
       border: 1px solid color-mix(in srgb, var(--acc) 50%, transparent);
       color: #ffffff;
+      font-weight: 600;
     }
 
-    .ai .bub, .md-rich {
+    /* Unified Executive Card Styling for BOTH General Chat and Project Mode */
+    .ai .bub {
       white-space: normal;
-      background: var(--glass);
-      border: 1px solid var(--line-strong);
+      background: linear-gradient(160deg, rgba(14, 21, 36, 0.95), rgba(8, 12, 22, 0.98));
+      border: 1px solid color-mix(in srgb, var(--acc) 34%, var(--line-strong));
+      box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.82);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       width: 100%;
+    }
+
+    /* Unified Executive Report Header Banner inside ALL AI Bubbles (General Chat & Project Mode) */
+    .exec-brief-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #090e1a 0%, #112036 100%);
+      border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent);
+      border-bottom: 2.5px solid var(--acc);
+    }
+
+    .exec-brief-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .exec-mini-lambda {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .exec-brief-logo {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 800;
+      font-size: 13.5px;
+      letter-spacing: 2px;
+      color: #ffffff;
+    }
+
+    .exec-brief-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--acc);
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .exec-brief-tag.proj-tag {
+      color: var(--gold);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .exec-brief-date {
+      font-size: 11.5px;
+      color: #94a3b8;
+      font-weight: 600;
     }
 
     /* Prominent Top Audio & Reader Header inside AI Bubbles */
@@ -748,8 +865,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 9px;
       border-bottom: 1px solid var(--line);
       flex-wrap: wrap;
     }
@@ -778,63 +895,100 @@
       animation: pl 0.9s infinite alternate;
     }
 
-    /* World-Class Typography & Horizontal Scrollable Tables (No Vertical Letter Breaking) */
+    /* Unified Luxury Typography for BOTH General Chat and Project Mode */
+    .md-rich {
+      font-family: "Cairo", "Plus Jakarta Sans", sans-serif;
+      font-size: 16.5px;
+      font-weight: 500;
+      line-height: 1.95;
+      letter-spacing: 0.1px;
+      color: #f8fafc;
+      background: transparent;
+      border: 0;
+      padding: 4px 2px;
+      width: 100%;
+    }
+
     .md-rich h1, .md-rich h2, .md-rich h3,
     .ai .bub h1, .ai .bub h2, .ai .bub h3 {
-      color: var(--acc);
-      font-size: 17px;
+      color: #7dd3fc;
+      font-size: 18px;
       font-weight: 800;
-      margin: 16px 0 8px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+      margin: 18px 0 11px;
+      padding: 9px 15px;
+      border-inline-start: 4px solid var(--acc);
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(56, 189, 248, 0.02));
+      border-radius: 11px;
+      line-height: 1.55;
+      box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.4);
+    }
+
+    [dir="rtl"] .md-rich h1, [dir="rtl"] .md-rich h2, [dir="rtl"] .md-rich h3,
+    [dir="rtl"] .ai .bub h1, [dir="rtl"] .ai .bub h2, [dir="rtl"] .ai .bub h3 {
+      background: linear-gradient(270deg, rgba(56, 189, 248, 0.14), rgba(56, 189, 248, 0.02));
     }
 
     .md-rich h1:first-child, .md-rich h2:first-child, .md-rich h3:first-child,
     .ai .bub h1:first-child, .ai .bub h2:first-child, .ai .bub h3:first-child {
-      margin-top: 0;
+      margin-top: 2px;
     }
 
     .md-rich p, .ai .bub p {
-      margin: 8px 0;
+      margin: 10px 0;
+      color: #f1f5f9;
+      unicode-bidi: plaintext;
     }
 
     .md-rich ul, .md-rich ol,
     .ai .bub ul, .ai .bub ol {
-      padding-inline-start: 22px;
-      margin: 8px 0;
+      padding-inline-start: 24px;
+      margin: 11px 0;
     }
 
     .md-rich li, .ai .bub li {
-      margin-bottom: 6px;
+      margin-bottom: 10px;
+      padding-inline-start: 5px;
+      color: #f8fafc;
+      unicode-bidi: plaintext;
+    }
+
+    .md-rich li::marker, .ai .bub li::marker {
+      color: var(--acc);
+      font-weight: 800;
     }
 
     .md-rich strong, .ai .bub strong {
-      color: var(--gold);
+      color: #fbbf24;
       font-weight: 800;
     }
 
     .md-rich hr, .ai .bub hr {
       border: 0;
-      border-top: 1px solid var(--line-strong);
-      margin: 14px 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.45), transparent);
+      margin: 18px 0;
     }
 
     .md-rich blockquote, .ai .bub blockquote {
-      margin: 10px 0;
-      padding: 10px 14px;
-      border-inline-start: 3px solid var(--acc);
-      background: rgba(56, 189, 248, 0.08);
-      border-radius: 10px;
+      margin: 13px 0;
+      padding: 13px 17px;
+      border-inline-start: 4px solid var(--gold);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.13), rgba(15, 23, 42, 0.72));
+      border-radius: 12px;
+      color: #fef3c7;
+      font-weight: 700;
     }
 
+    /* Horizontal Scrollable Tables */
     .table-scroll-wrap {
       width: 100%;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
-      margin: 14px 0;
-      border-radius: 12px;
-      border: 1px solid var(--line-strong);
-      background: rgba(8, 12, 22, 0.92);
+      margin: 15px 0;
+      border-radius: 14px;
+      border: 1px solid color-mix(in srgb, var(--acc) 35%, var(--line-strong));
+      background: rgba(8, 12, 22, 0.95);
+      box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.65);
     }
 
     .md-rich table, .ai .bub table {
@@ -851,13 +1005,14 @@
     }
 
     .md-rich th, .ai .bub th {
-      background: rgba(56, 189, 248, 0.16);
+      background: #0f172a;
       color: var(--acc);
       font-weight: 800;
-      padding: 11px 15px;
+      padding: 12px 15px;
       text-align: start;
       white-space: nowrap !important;
       word-break: normal !important;
+      border-bottom: 2px solid color-mix(in srgb, var(--acc) 45%, transparent);
     }
 
     .md-rich td, .ai .bub td {
@@ -869,7 +1024,8 @@
       white-space: normal !important;
       word-break: normal !important;
       overflow-wrap: break-word !important;
-      line-height: 1.65;
+      line-height: 1.75;
+      color: #f8fafc;
     }
 
     .md-rich th:first-child, .md-rich td:first-child,
@@ -879,7 +1035,7 @@
 
     .md-rich tr:nth-child(even) td,
     .ai .bub tr:nth-child(even) td {
-      background: rgba(255, 255, 255, 0.025);
+      background: rgba(255, 255, 255, 0.03);
     }
 
     /* Modern Luxury Financial Answer Style Cards & Icons */
@@ -994,13 +1150,14 @@
       border-color: #fde68a;
     }
 
-    /* Project Mode Exclusive File Deliverable Card */
+    /* Project Mode Downloadable File Attachment Card (Below Unified Formatted Answer) */
     .project-file-deliverable {
+      margin-top: 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding: 16px;
-      border-radius: 18px;
+      gap: 11px;
+      padding: 15px 16px;
+      border-radius: 16px;
       border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
       background: linear-gradient(145deg, rgba(16, 23, 39, 0.96), rgba(9, 13, 22, 0.98));
       box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.7);
@@ -1023,13 +1180,13 @@
     }
 
     .pfd-icon-box {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
+      font-size: 22px;
       flex-shrink: 0;
       background: rgba(56, 189, 248, 0.14);
       border: 1px solid rgba(56, 189, 248, 0.4);
@@ -1051,7 +1208,7 @@
     }
 
     .pfd-title {
-      font-size: 15.5px;
+      font-size: 15px;
       font-weight: 800;
       color: #ffffff;
       word-break: break-word;
@@ -1071,13 +1228,13 @@
     }
 
     .pfd-primary-dl {
-      min-height: 42px;
-      padding: 8px 16px;
+      min-height: 40px;
+      padding: 7px 15px;
       border-radius: 12px;
       background: linear-gradient(135deg, var(--acc), #0284c7);
       color: #04101a;
       font: inherit;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 800;
       text-decoration: none;
       border: 0;
@@ -1140,13 +1297,13 @@
     }
 
     .exp-btn {
-      padding: 7px 12px;
+      padding: 6px 11px;
       border-radius: 10px;
       border: 1px solid var(--line-strong);
       background: rgba(255, 255, 255, 0.06);
       color: #e2e8f0;
       font: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -1195,12 +1352,12 @@
       margin: 0 auto;
       flex: 1;
       overflow-y: auto;
-      padding: 16px;
+      padding: 20px;
       border-radius: 18px;
-      background: rgba(13, 18, 29, 0.92);
+      background: rgba(13, 18, 29, 0.96);
       border: 1px solid var(--line-strong);
       font-size: 16.5px;
-      line-height: 1.85;
+      line-height: 1.95;
     }
 
     .fcard {
@@ -1258,34 +1415,6 @@
       gap: 6px;
       white-space: nowrap;
       flex-shrink: 0;
-    }
-
-    .card {
-      border-radius: 14px;
-      padding: 11px 14px;
-      font-size: 14px;
-    }
-
-    .card summary {
-      cursor: pointer;
-      color: var(--acc);
-      font-weight: 700;
-      padding: 4px 0;
-    }
-
-    .ins {
-      opacity: 0.75;
-      margin: 6px 0;
-    }
-
-    .card pre {
-      margin: 0;
-      white-space: pre-wrap;
-      word-break: break-word;
-      max-height: 180px;
-      overflow: auto;
-      font: 13px/1.5 ui-monospace, Menlo, monospace;
-      opacity: 0.9;
     }
 
     .foot {
@@ -1400,6 +1529,21 @@
       background: color-mix(in srgb, var(--acc) 24%, transparent);
       color: var(--acc);
       opacity: 1;
+    }
+
+    .fast-gen-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 6px 13px;
+      border-radius: 14px;
+      border: 1px solid color-mix(in srgb, var(--emerald) 45%, transparent);
+      background: rgba(16, 185, 129, 0.1);
+      color: #6ee7b7;
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
     }
 
     /* Pre-Send Financial Style Selector Pill */
@@ -1548,9 +1692,10 @@
       transition: 0.2s;
     }
 
-    .drop:hover {
+    .drop:hover, .drop.dragover {
       border-color: var(--acc);
-      background: color-mix(in srgb, var(--acc) 10%, transparent);
+      background: color-mix(in srgb, var(--acc) 14%, transparent);
+      transform: scale(1.01);
     }
 
     .list {
@@ -1746,24 +1891,16 @@
   <!-- Ambient Particle Grid Canvas -->
   <canvas id="cv"></canvas>
 
-  <!-- Modern LOGOS Centerpiece Emblem -->
+  <!-- White Lambda Symbol on Black Background Centerpiece Emblem -->
   <div class="bg-logos-stage" aria-hidden="true">
     <div class="logos-emblem-wrap">
       <div class="logos-ring-outer"></div>
       <div class="logos-ring-inner"></div>
-      <svg class="logos-emblem-core" width="124" height="124" viewBox="0 0 128 128" fill="none">
-        <defs>
-          <linearGradient id="logosGrad" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38BDF8" />
-            <stop offset="55%" stop-color="#10B981" />
-            <stop offset="100%" stop-color="#F59E0B" />
-          </linearGradient>
-        </defs>
-        <polygon points="64,10 110,36 110,92 64,118 18,92 18,36" stroke="url(#logosGrad)" stroke-width="3" fill="rgba(56,189,248,0.06)" />
-        <path d="M44 40 V84 H86" stroke="url(#logosGrad)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M56 72 L67 60 L75 67 L88 48" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-        <circle cx="88" cy="48" r="4" fill="#F59E0B" />
-      </svg>
+      <div class="lambda-black-medallion">
+        <svg width="68" height="68" viewBox="0 0 64 64" fill="none">
+          <path d="M17 50L32 14L47 50M13 50H22M42 50H51" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
     </div>
     <div class="logos-wordmark-bg">LOGOS</div>
     <div class="logos-sub-bg">R.A.M.I CONSULTING INTELLIGENCE</div>
@@ -1800,11 +1937,10 @@
     <div class="top">
       <header>
         <div class="brand-pill">
+          <!-- White Lambda on Black Square Brand Icon -->
           <div class="brand-icon-box" aria-hidden="true">
-            <svg class="ico ico-lg" viewBox="0 0 24 24">
-              <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
-              <path d="M9 8v8h6"></path>
-              <polyline points="11 13 13.5 10.5 16 12"></polyline>
+            <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+              <path d="M17 50L32 14L47 50M13 50H22M42 50H51" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </div>
           <div>
@@ -1841,8 +1977,8 @@
         </button>
       </div>
 
-      <!-- Public-Friendly Specialist Agent Roles -->
-      <div class="chips" id="chips"></div>
+      <!-- Specialist Agent Status Chips (Visual Status Only in Project Multi-Agent Mode) -->
+      <div class="chips" id="chips" hidden></div>
       <button id="warn" class="b g warn" hidden onclick="openModal()" data-i="openSet"></button>
 
       <!-- Active Company Workspace Header (Swipe Left/Right to Hide/Show) -->
@@ -1902,11 +2038,20 @@
           <span data-i="vaultUploadTitle"></span>
         </h3>
         <div class="mut" data-i="flexFileHint"></div>
+        <!-- Supported Commercial Database & ERP File Formats Strip -->
+        <div class="fmt-badges-grid">
+          <span class="fmt-pill sheet">📊 Excel (XLSX / XLS / XLSM / XLSB / ODS)</span>
+          <span class="fmt-pill sheet">📑 CSV / TSV</span>
+          <span class="fmt-pill db">🗄️ SQL / SQLite (.DB / .SQLITE)</span>
+          <span class="fmt-pill db">🗃️ Access & FoxPro (.MDB / .ACCDB / .DBF / .BAK)</span>
+          <span class="fmt-pill erp">🧬 ERP & POS (.XML / .JSON / .JSONL / .RTF)</span>
+          <span class="fmt-pill">📕 PDF / Word / ZIP / صور الفواتير</span>
+        </div>
         <label class="ck">
           <span data-i="autoBriefToggle"></span>
           <input type="checkbox" id="autoAnalyzeChk" checked />
         </label>
-        <div class="drop" onclick="$('#pick').click()">
+        <div class="drop js-dropzone" onclick="$('#pick').click()">
           <svg class="ico ico-lg" viewBox="0 0 24 24" style="color:var(--acc);">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="17 8 12 3 7 8"></polyline>
@@ -1980,7 +2125,7 @@
         <div id="msgs"></div>
       </div>
 
-      <!-- Modern Financial Style Selector Strip -->
+      <!-- Modern Financial Style Selector Strip (Applies to BOTH General Chat & Project Mode) -->
       <div class="pre-tier-strip">
         <span class="mut" style="white-space:nowrap;" data-i="styleHint"></span>
         <button type="button" class="tier-btn active" data-tier="simple" onclick="setPreferredTier('simple')">
@@ -2042,7 +2187,16 @@
           </button>
         </div>
 
-        <div class="seg g">
+        <!-- General Chat Fast Direct Status Badge -->
+        <div class="fast-gen-pill" id="generalFastBadge">
+          <svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span data-i="fastDirectBadge"></span>
+        </div>
+
+        <!-- Project Mode Exclusive Switcher: Multi-Agents vs Fast Chat -->
+        <div class="seg g" id="projectModeSeg" hidden>
           <button data-m="agent" onclick="setMode('agent')">
             <svg class="ico" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="3"></circle>
@@ -2060,7 +2214,7 @@
       </div>
 
       <div class="comp g">
-        <button type="button" class="ib" onclick="$('#pick').click()" aria-label="Attach File" title="رفع ملف للتحليل">
+        <button type="button" class="ib" onclick="$('#pick').click()" aria-label="Attach File" title="رفع ملف أو قاعدة بيانات للتحليل">
           <svg class="ico" viewBox="0 0 24 24">
             <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
           </svg>
@@ -2084,7 +2238,15 @@
     </div>
   </div>
 
-  <input type="file" id="pick" multiple hidden onchange="upload(this.files);this.value=''" />
+  <!-- Comprehensive File Picker supporting Commercial Databases, Spreadsheets, ERP/POS Exports, Docs & Archives -->
+  <input
+    type="file"
+    id="pick"
+    multiple
+    hidden
+    accept=".xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.tsv,.sql,.db,.sqlite,.sqlite3,.mdb,.accdb,.dbf,.bak,.xml,.json,.jsonl,.yaml,.yml,.rtf,.pdf,.doc,.docx,.txt,.log,.md,.zip,.rar,.7z,.png,.jpg,.jpeg,.webp,.heic,.tiff,.bmp,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet,text/csv,text/tab-separated-values,application/sql,application/x-sqlite3,application/json,application/xml,text/xml,application/rtf,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,image/*"
+    onchange="upload(this.files);this.value=''"
+  />
 
   <!-- Drawer 1: Cloud Files -->
   <aside class="drawer g" id="dFiles">
@@ -2112,7 +2274,7 @@
     </div>
     <div class="fld"><input class="in" id="fq" data-ph="search" oninput="renderFiles()" /></div>
     <div class="fld"><input class="in" id="fold" data-ph="folder" /></div>
-    <div class="drop" onclick="$('#pick').click()" data-i="drop"></div>
+    <div class="drop js-dropzone" onclick="$('#pick').click()" data-i="drop"></div>
     <div id="fstat" class="mut"></div>
     <div class="list" id="flist"></div>
   </aside>
@@ -2230,11 +2392,10 @@
     <div class="pn" data-p="a" hidden>
       <label><span data-i="defMode"></span>
         <select data-k="mode">
-          <option value="agent">R.A.M.I Specialist Team (/api/chat)</option>
-          <option value="chat">Fast Direct Chat</option>
+          <option value="agent">Project Multi-Agents Team</option>
+          <option value="chat">Project Fast Direct Chat</option>
         </select>
       </label>
-      <label class="ck"><span data-i="expand"></span><input type="checkbox" data-k="expand" /></label>
     </div>
 
     <div class="pn" data-p="v" hidden>
@@ -2294,7 +2455,6 @@
       base: defaultBase,
       token: '',
       mode: 'agent',
-      expand: false,
       speak: false,
       voice: '',
       rate: 0,
@@ -2312,18 +2472,19 @@
       en: {
         subtitle: 'R.A.M.I Financial & Business Intelligence',
         idle: 'Online', listen: 'Listening', orch: 'Analyzing', speak: 'Speaking',
-        error: 'Disconnected', openSet: 'Open Settings', upload: 'Upload File',
+        error: 'Disconnected', openSet: 'Open Settings', upload: 'Upload DB / File',
         cloud: 'Cloud Vault', projects: 'Projects', search: 'Search files…',
-        folder: 'Project / Folder', drop: 'Drop any Excel, CSV, PDF, Word, or image file here or tap to upload',
+        folder: 'Project / Folder', drop: 'Drop or select any Business DB or File (Excel, ODS, CSV, TSV, SQL, SQLite, Access MDB/ACCDB, DBF, XML, JSON, RTF, PDF, Word, ZIP)',
         empty: 'Nothing here yet', pname: 'Company / Project Name', pdesc: 'Notes & Goals (optional)',
         ploc: 'City / Market (e.g. Iraq - Baghdad)',
         create: 'Create Project', conn: 'Connection', ai: 'AI', voice: 'Voice', ui: 'Interface',
         settings: 'Settings', base: 'Backend Base URL', token: 'X-Service-Token',
-        test: 'Test Connection', agent: 'Specialists', chat: 'Fast Chat',
-        defMode: 'Default mode', expand: 'Auto-expand specialist steps',
+        test: 'Test Connection', agent: 'Multi-Agents', chat: 'Fast Chat',
+        fastDirectBadge: 'Ultra-Fast • Files & Web',
+        defMode: 'Default Project mode',
         auto: 'Auto-speak replies', voiceSel: 'Neural voice', rate: 'Speech rate',
         tvoice: 'Test Voice', lang: 'Language', accent: 'Accent color',
-        ph: 'Ask LOGOS / R.A.M.I anything — or ask about your project finances & solutions…',
+        ph: 'Ask LOGOS / R.A.M.I anything — instant final results with DBs, Files & Web…',
         offline: 'Cannot reach the backend', ok: 'Connected ✓',
         saved: 'Saved to Project', stopped: 'Stopped', uploaded: 'Uploaded & Analyzed',
         made: 'Project created', nostt: 'Voice input not supported in this browser',
@@ -2334,12 +2495,12 @@
         exitWs: 'Back to Chat',
         switchProj: 'Switch Project',
         tabAdvisor: 'Project Chat & Analysis',
-        tabVault: 'Project Files',
+        tabVault: 'Project Files & DBs',
         tabReports: 'Final Reports & Export',
-        vaultUploadTitle: 'Upload Any Project File (Flexible Format Support)',
-        flexFileHint: 'Supports any Excel, CSV, PDF, or Word layout — irregular tables and local terms are automatically understood.',
+        vaultUploadTitle: 'Upload Any Business Database or Financial File',
+        flexFileHint: 'Supports multi-sheet Excel/ODS, SQL dumps, SQLite/POS databases, Access MDB/ACCDB, FoxPro DBF, XML/JSON/RTF ERP exports, PDF, Word, and ZIP archives.',
         autoBriefToggle: 'Generate diagnostic analysis immediately on upload',
-        vaultFilesTitle: 'Stored Project Files',
+        vaultFilesTitle: 'Stored Project Files & Databases',
         noReportsYet: 'No final reports yet. Upload any file in Project Files or click "Generate Final Report" above.',
         genFinalReportTitle: 'Comprehensive Project Report & Export',
         genFinalReportSub: 'Generates executive financial & commercial analysis with ready-to-download PDF, Excel, or Word files.',
@@ -2348,7 +2509,7 @@
         noProjSelected: 'General Mode (Select a Project)',
         quickTipBtn: 'Quick Financial Tip',
         readLastBtn: 'Read Last Reply',
-        styleHint: 'Financial style:',
+        styleHint: 'Answer style:',
         tierSimple: 'Simplified (Easy)',
         tierDetailed: 'Detailed & Accurate',
         tierConcise: 'Concise & Accurate',
@@ -2368,18 +2529,19 @@
       ar: {
         subtitle: 'منظومة R.A.M.I للاستشارات المالية وذكاء الأعمال',
         idle: 'متصل', listen: 'أستمع', orch: 'جاري التحليل', speak: 'أتحدث',
-        error: 'غير متصل', openSet: 'فتح الإعدادات', upload: 'رفع ملف',
+        error: 'غير متصل', openSet: 'فتح الإعدادات', upload: 'رفع ملف / قاعدة بيانات',
         cloud: 'خزنة السحابة', projects: 'المشاريع', search: 'ابحث في الملفات…',
-        folder: 'المجلد / المشروع', drop: 'ارفع أي ملف (Excel, CSV, PDF, Word أو صورة) بأي تنسيق جدول هنا',
+        folder: 'المجلد / المشروع', drop: 'اسحب أو اختر أي قاعدة بيانات أو ملف تجاري (Excel, ODS, CSV, TSV, SQL, SQLite/DB, Access MDB/ACCDB, DBF, XML, JSON, RTF, PDF, Word, ZIP)',
         empty: 'لا يوجد شيء بعد', pname: 'اسم المشروع أو الشركة', pdesc: 'نبذة عن وضع المشروع وأهدافه (اختياري)',
         ploc: 'المحافظة / السوق (مثال: العراق - بغداد)',
         create: 'إنشاء مشروع', conn: 'الاتصال', ai: 'الذكاء', voice: 'الصوت', ui: 'الواجهة',
         settings: 'الإعدادات', base: 'عنوان الخادم', token: 'مفتاح الوصول (Token)',
         test: 'اختبار الاتصال', agent: 'فريق الخبراء', chat: 'محادثة سريعة',
-        defMode: 'الوضع الافتراضي', expand: 'فتح خطوات الخبراء تلقائياً',
+        fastDirectBadge: 'رد فوري • قواعد البيانات والإنترنت',
+        defMode: 'الوضع الافتراضي للمشروع',
         auto: 'نطق الردود تلقائياً', voiceSel: 'الصوت العصبي', rate: 'سرعة الكلام',
         tvoice: 'اختبار الصوت', lang: 'اللغة', accent: 'لون التمييز',
-        ph: 'اسأل LOGOS / R.A.M.I أي سؤال، أو استفسر عن مالية مشروعك والحلول السريعة…',
+        ph: 'اسأل LOGOS / R.A.M.I أي سؤال — نتيجة نهائية فورية مع تحليل قواعد البيانات والملفات…',
         offline: 'تعذر الوصول إلى الخادم', ok: 'تم الاتصال بنجاح ✓',
         saved: 'تم الحفظ في المشروع', stopped: 'تم الإيقاف', uploaded: 'تم الرفع والتحليل',
         made: 'تم إنشاء المشروع بنجاح', nostt: 'الإدخال الصوتي غير مدعوم في هذا المتصفح',
@@ -2390,13 +2552,13 @@
         exitWs: 'المحادثة العامة',
         switchProj: 'تبديل المشروع',
         tabAdvisor: 'محادثة وتحليل المشروع',
-        tabVault: 'ملفات المشروع',
+        tabVault: 'ملفات وقواعد بيانات المشروع',
         tabReports: 'التقارير النهائية والتصدير',
-        vaultUploadTitle: 'رفع ملفات المشروع (بمرونة عالية لأي جدول أو صيغة)',
-        flexFileHint: 'يقبل النظام أي جدول أو ملف PDF/Excel/CSV مهما اختلف ترتيب الأعمدة أو المسميات دون رفض.',
+        vaultUploadTitle: 'رفع ملفات وقواعد بيانات النشاط التجاري',
+        flexFileHint: 'يدعم الجداول متعددة الأوراق، وقواعد بيانات الكاشير والمحاسبة (SQL, SQLite, Access, DBF)، وتقارير الأنظمة (XML, JSON, RTF, PDF, Word, ZIP) مهما اختلف تنسيقها.',
         autoBriefToggle: 'إصدار تحليل تشخيصي فوري عند رفع الملف',
-        vaultFilesTitle: 'ملفات المشروع المخزونة',
-        noReportsYet: 'لا توجد تقارير نهائية بعد. ارفع أي ملف في "ملفات المشروع" أو اضغط "إنشاء التقرير النهائي" أعلاه.',
+        vaultFilesTitle: 'ملفات وقواعد بيانات المشروع المخزونة',
+        noReportsYet: 'لا توجد تقارير نهائية بعد. ارفع أي ملف أو قاعدة بيانات في "ملفات المشروع" أو اضغط "إنشاء التقرير النهائي" أعلاه.',
         genFinalReportTitle: 'التقرير المالي والتجاري النهائي للمشروع',
         genFinalReportSub: 'يُنشئ التحليل الشامل والحلول مع إمكانية التحميل الفوري بصيغة PDF أو Excel أو Word.',
         genFinalReportBtn: 'إنشاء التقرير النهائي',
@@ -2404,7 +2566,7 @@
         noProjSelected: 'عام (اختر مشروعاً للنصائح المخصصة)',
         quickTipBtn: 'نصيحة مالية سريعة',
         readLastBtn: 'قراءة آخر إجابة',
-        styleHint: 'أسلوب الإجابة المالية:',
+        styleHint: 'أسلوب الإجابة:',
         tierSimple: 'مبسطة للجميع',
         tierDetailed: 'دقيقة ومفصلة',
         tierConcise: 'دقيقة ومختصرة',
@@ -2453,7 +2615,7 @@
     const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     let ACC = hex(S.accent);
 
-    /* ===== Public-Friendly Specialist Agents ===== */
+    /* ===== Specialist Agent Status Indicators (Visual Indicator Only in Project Multi-Agent Mode) ===== */
     const AG = [
       ['data_agent',         '🔍', 'Researcher',         'الباحث'],
       ['financial_agent',    '📊', 'Financial Analyst',  'المحلل المالي'],
@@ -2485,13 +2647,22 @@
       });
     }
 
-    /* ===== State, Swipe Banner Visibility & True Fullscreen Chat ===== */
+    /* ===== State, Mode Architecture & True Fullscreen Chat ===== */
     let st = 'idle', busy = false, ctl = null, rec = null;
     let H = [];
     let ALL_PROJECTS = [];
     let activeWorkspace = null;
     let generalContextProject = null;
     let wsOverviewData = null;
+
+    function syncArchitectureUI() {
+      const isProject = activeWorkspace !== null;
+      const isProjectAgent = isProject && S.mode === 'agent';
+
+      $('#chips').hidden = !isProjectAgent;
+      $('#projectModeSeg').hidden = !isProject;
+      $('#generalFastBadge').hidden = isProject;
+    }
 
     function applyBannerVisibilityUI() {
       const wsBar = $('#wsActiveBar');
@@ -2521,7 +2692,6 @@
         const t0 = e.touches[0];
         startX = t0.clientX;
         startY = t0.clientY;
-        // Ignore horizontal swipe if user is scrolling a wide table or horizontal strip
         const scrollable = e.target.closest('.table-scroll-wrap, table, .chips, .ws-tabs, .quick-prompts-row, .tools, .pre-tier-strip, input, textarea, select');
         ignoreSwipe = !!(scrollable && scrollable.scrollWidth > scrollable.clientWidth + 4);
       }, { passive: true });
@@ -2562,6 +2732,7 @@
         if (activeWorkspace) {
           $('#wsActiveBar').hidden = false;
           $('#generalAdvisorStrip').hidden = true;
+          syncArchitectureUI();
           setWsTab('chat');
         } else if (generalContextProject) {
           openWorkspace(generalContextProject);
@@ -2590,6 +2761,7 @@
       renderQuickPrompts();
       setPreferredTier(S.finTier || 'simple', false);
       applyBannerVisibilityUI();
+      syncArchitectureUI();
       setState(st);
     }
 
@@ -2764,9 +2936,20 @@
       try { rec.start(); setState('listen'); } catch { rec = null; }
     }
 
-    /* ===== Smart Financial Intent Detector + Truly Simplified Mode ===== */
+    /* ===== Casual Greeting & Intent Detection + Prompt Builder ===== */
+    function isCasualGreeting(text) {
+      const clean = String(text || '').trim().toLowerCase().replace(/[!؟?.,،]/g, '');
+      const greetings = [
+        'hi', 'hello', 'hey', 'hiya', 'good morning', 'good evening', 'how are you', 'thanks', 'thank you', 'ok', 'yes', 'no',
+        'مرحبا', 'اهلا', 'أهلا', 'هلا', 'هلو', 'السلام عليكم', 'سلام عليكم', 'صباح الخير', 'مساء الخير',
+        'شلونك', 'شخبارك', 'كيف حالك', 'شكرا', 'شكراً', 'تمام', 'نعم', 'لا', 'اوك', 'ماشي'
+      ];
+      return clean.length <= 24 && greetings.some(g => clean === g || clean.startsWith(g + ' '));
+    }
+
     function isFinancialOrBusinessQuery(text, hasFileContext = false) {
       if (hasFileContext) return true;
+      if (isCasualGreeting(text)) return false;
       const q = String(text || '').toLowerCase();
       const patterns = [
         'مالي', 'مالية', 'المالية', 'محاسب', 'محاسبة', 'ميزانية', 'أرباح', 'ارباح', 'ربح', 'خسارة', 'خسائر',
@@ -2774,6 +2957,7 @@
         'سيولة', 'تدفق', 'نقد', 'ديون', 'ذمم', 'مخزون', 'بضاعة', 'رأس مال', 'راس مال', 'استثمار',
         'جدوى', 'توقعات', 'ضرائب', 'ضريبة', 'جمرك', 'رواتب', 'إيجار', 'ايجار', 'نقطة التعادل',
         'فاتورة', 'فواتير', 'كشف', 'تقرير', 'تحليل', 'مشروع', 'شركة', 'مطعم', 'صيدلية', 'سوبرماركت',
+        'قاعدة بيانات', 'جداول', 'sql', 'sqlite', 'access', 'dbf', 'xml', 'json',
         'دولار', 'دينار', 'iqd', 'usd', 'cogs', 'opex', 'roi', 'kpi', 'margin', 'revenue', 'profit',
         'cash', 'flow', 'budget', 'cost', 'sales', 'price', 'pricing', 'financial', 'finance',
         'balance', 'income', 'statement', 'expense', 'inventory', 'tax', 'audit', 'forecast', 'stress'
@@ -2791,50 +2975,117 @@
       }
     }
 
-    function buildPromptWithStyle(rawUserText, tier, isFinancial, isSolutionsReq = false) {
-      const flexRule = `[تعليمات النظام للعرض والمرونة:
-- تعامل بمرونة تامة مع أي ملف أو أرقام متوفرة مهما اختلف ترتيب الأعمدة أو المسميات، ولا ترفض أي ملف أو تذكر رموزاً تقنية مثل insufficient_numeric_data أو needs_review.
-- إذا ولّدت أسئلة إيضاحية، اجعلها حصراً عن بيانات مفقودة غير موجودة في الملفات المرفوعة أو التقرير المالي، ولا تكرر أي سؤال سبق طرحه.
-- نظّم الإجابة بعناوين واضحة وجداول مرتبة ونقاط نظيفة بدون رموز عشوائية.]`;
-
-      if (!isFinancial) {
+    function buildPromptWithStyle(rawUserText, tier, isFinancial, isSolutionsReq = false, isProjectMode = false) {
+      if (!isProjectMode && isCasualGreeting(rawUserText)) {
         return rawUserText;
       }
 
+      const noThinkingOutputRule = `[قواعد صارمة للمخرجات النهائية فقط:
+- أعطِ النتيجة النهائية الجاهزة فقط باللغة العربية الفصحى الواضحة وبأجمل تنسيق تنفيذي.
+- يُمنع منعاً باتاً إظهار خطوات التفكير الداخلي أو الملاحظات التحليلية أو أي جمل أو عناوين باللغة الإنجليزية (ممنوع تماماً كتابة Audit أو Quality Gate أو Data Intelligence Agent أو Design 30-day أو Client أو File Received).
+- لا تذكر أي رموز تقنية مثل insufficient_numeric_data أو needs_review.]`;
+
+      const fastWebFileDirective = !isProjectMode
+        ? `[وضع المحادثة العامة السريعة: أجب بسرعة مباشرة كمساعد ذكي واحد دون تشغيل وكلاء متعددين، واستعن بالملفات وقواعد البيانات المرفوعة والبحث في الإنترنت عند الحاجة.]`
+        : '';
+
+      const execDesignRule = `[تعليمات التنسيق التنفيذي:
+- نسّق الإجابة بعناوين أقسام واضحة (###)، نقاط مرتبة بتمييز الأرقام والكلمات المفتاحية بالخط العريض (**...**)، وجداول منظمة عند الحاجة.]`;
+
+      if (!isFinancial) {
+        return `${rawUserText}\n\n${fastWebFileDirective}\n${noThinkingOutputRule}\n[قدّم إجابة نهائية سريعة وواضحة ومنظمة بعناوين ونقاط مختصرة.]`;
+      }
+
       if (isSolutionsReq) {
-        return `${rawUserText}\n\n${flexRule}\n[المطلوب: قدّم خطة حلول مالية وتجارية عملية ومرتبة قابلة للتنفيذ الفوري تناسب واقع السوق، بلغة واضحة وبسيطة مع خطوات عملية والأثر المتوقع لكل حل.]`;
+        return `${rawUserText}\n\n${fastWebFileDirective}\n${noThinkingOutputRule}\n${execDesignRule}\n[قدّم خطة حلول مالية وتجارية عملية ومرتبة قابلة للتنفيذ الفوري في نقاط وجدول مختصر.]`;
       }
 
       const tierDirectives = {
-        simple: `[قواعد صارمة لأسلوب "مبسطة للجميع" — يجب الالتزام بها حرفياً:
-1. الطول الأقصى: 4 إلى 6 أسطر قصيرة فقط (لا تتجاوز 80 كلمة نهائياً). يُمنع الإطالة أو الشرح الطويل أو الجداول المعقدة.
-2. اكتب بلغة بسيطة جداً ومباشرة كأنك تشرح لصديقك صاحب محل في دقيقة واحدة.
-3. يُمنع منعاً باتاً أي مصطلح مالي معقد أو اختصار إنجليزي (ممنوع: COGS, OPEX, EBITDA, ROI, KPI, Gross Margin, هندسة القائمة، التدفقات النقدية المخصومة).
-4. التزم بهذا القالب القصير فقط:
-   - **الزبدة:** (جملة واحدة قصيرة: هل الوضع يربح أم يخسر ولماذا).
-   - **وين تروح الفلوس؟** (نقطتان قصيرتان، كل نقطة سطر واحد فقط بأرقام واضحة).
-   - **خطوة وحدة تسويها اليوم:** (إجراء واحد بسيط ومباشر وسهل التطبيق فوراً).]`,
-        detailed: `[أسلوب الإجابة المطلوب: إجابة مالية وتجارية دقيقة ومفصلة تشمل الأرقام، النسب المالية، الهوامش، تحليل التكاليف والسيولة، والمؤشرات الاحترافية في جداول منظمة.]`,
-        concise: `[أسلوب الإجابة المطلوب: إجابة مالية وتجارية دقيقة ومختصرة جداً — أعطِ زبدة الأرقام والمؤشرات الحاسمة والاستنتاج الفوري في نقاط مركزة وسريعة دون إطالة.]`
+        simple: `[قواعد صارمة لأسلوب "مبسطة للجميع":
+1. أجب بسرعة واختصار شديد: 4 إلى 6 أسطر قصيرة فقط (بحد أقصى 80 كلمة). يُمنع الإطالة أو الشرح الطويل.
+2. اكتب بلغة عربية بسيطة جداً ومباشرة كأنك تشرح لصديقك صاحب محل في دقيقة واحدة.
+3. يُمنع منعاً باتاً أي مصطلح مالي معقد أو اختصار إنجليزي (ممنوع: COGS, OPEX, EBITDA, ROI, KPI, Gross Margin).
+4. التزم بهذا القالب المرتب والقصير فقط:
+   ### الزبدة
+   > (جملة واحدة قصيرة: هل الوضع يربح أم يخسر ولماذا).
+   ### وين تروح الفلوس؟
+   * **النقطة الأولى:** (سطر واحد بأرقام واضحة).
+   * **النقطة الثانية:** (سطر واحد بأرقام واضحة).
+   ### خطوة وحدة تسويها اليوم
+   * **الإجراء الفوري:** (خطوة واحدة بسيطة وسهلة التطبيق فوراً).]`,
+        detailed: `[أسلوب الإجابة المطلوب: تقرير مالي وتجاري تنفيذي نهائي دقيق ومفصل يشمل الأرقام، النسب المالية، الهوامش، تحليل التكاليف والسيولة، والمؤشرات الاحترافية في أقسام وعناوين وجداول منظمة باللغة العربية فقط.]`,
+        concise: `[أسلوب الإجابة المطلوب: ملخص تنفيذي مالي وتجاري نهائي دقيق ومختصر جداً — أعطِ زبدة الأرقام والمؤشرات الحاسمة والاستنتاج الفوري في عناوين ونقاط مركزة وسريعة باللغة العربية فقط دون إطالة.]`
       };
 
-      return `${rawUserText}\n\n${flexRule}\n${tierDirectives[tier] || tierDirectives.simple}`;
+      return `${rawUserText}\n\n${fastWebFileDirective}\n${noThinkingOutputRule}\n${execDesignRule}\n${tierDirectives[tier] || tierDirectives.simple}`;
     }
 
-    /* ===== Clean Markdown, Jargon Simplifier & Table Horizontal Wrapper ===== */
-    function cleanLeaked(str) {
-      let out = String(str || '')
-        .replace(/\[Formatting rule:[\s\S]*?\]\s*/gi, '')
-        .replace(/\[تعليمات النظام للعرض والمرونة:[\s\S]*?\]\s*/gi, '')
-        .replace(/\[قواعد صارمة لأسلوب[\s\S]*?\]\s*/gi, '')
-        .replace(/\[قواعد إلزامية لأسلوب[\s\S]*?\]\s*/gi, '')
+    /* ===== Surgical Cryptic English & Internal Thinking Stripper ===== */
+    function stripCrypticAndEnglishThinking(str) {
+      let out = String(str || '');
+
+      out = out
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/\[THINKING\][\s\S]*?\[\/THINKING\]/gi, '')
+        .replace(/\[قواعد صارمة[\s\S]*?\]\s*/gi, '')
+        .replace(/\[وضع المحادثة العامة السريعة:[\s\S]*?\]\s*/gi, '')
+        .replace(/\[تعليمات التنسيق التنفيذي:[\s\S]*?\]\s*/gi, '')
+        .replace(/\[قدّم إجابة نهائية[\s\S]*?\]\s*/gi, '')
+        .replace(/\[قدّم خطة حلول[\s\S]*?\]\s*/gi, '')
         .replace(/\[أسلوب الإجابة المطلوب:[\s\S]*?\]\s*/gi, '')
-        .replace(/\[المطلوب:[\s\S]*?\]\s*/gi, '')
-        .replace(/`?(insufficient_numeric_data|needs_review|PRIOR_REPORTS_HISTORY\s*:?\s*\[\])`?/gi, '')
-        .replace(/الملف الحالي \*\*غير صالح لأي تحليل مالي أو تشغيلي كمي\*\*\./g, 'تم استلام الملف وجاري استخلاص المؤشرات المتاحة منه:')
-        .trim();
-      if (out.includes('color styling.]')) out = out.split('color styling.]').slice(1).join('color styling.]');
-      return out.trim();
+        .replace(/\[Formatting rule:[\s\S]*?\]\s*/gi, '');
+
+      if (S.lang === 'ar') {
+        const lines = out.split('\n');
+        const cleanedLines = [];
+        let skipEnglishBlock = false;
+
+        for (let rawLine of lines) {
+          const line = rawLine.trim();
+
+          if (
+            /^(Thought|Reasoning|Internal Monologue|Chain of Thought|Audit uploaded datasets|Data Intelligence Agent|Quality Gate|Design 30-day|Client:|File Received:|Quick Look Summary|Action Plan|Objective:|Role:|Task:)/i.test(line) ||
+            /(Data Intelligence Agent|Quality Gate \d+|Audit uploaded datasets|Design 30-day & 90-day practical business solutions|Staff Upsell Training|Stabilizes input costs)/i.test(line)
+          ) {
+            skipEnglishBlock = true;
+            continue;
+          }
+
+          if (/[\u0600-\u06FF]/.test(line)) {
+            skipEnglishBlock = false;
+          }
+
+          if (skipEnglishBlock) continue;
+
+          const hasArabic = /[\u0600-\u06FF]/.test(line);
+          const enWords = (line.match(/[A-Za-z]{2,}/g) || []).length;
+          if (!hasArabic && enWords >= 4 && !/^https?:\/\//i.test(line) && !/^\|/.test(line)) {
+            continue;
+          }
+
+          let sanitizedLine = rawLine
+            .replace(/`?(insufficient_numeric_data|needs_review|PRIOR_REPORTS_HISTORY\s*:?\s*\[\])`?/gi, '')
+            .replace(/Data Intelligence Agent\s*[-–]\s*Quality Gate\s*\d*\*+/gi, '')
+            .replace(/File Received:\*+/gi, '')
+            .replace(/Client:\*+/gi, '');
+
+          cleanedLines.push(sanitizedLine);
+        }
+        out = cleanedLines.join('\n');
+      }
+
+      out = out
+        .split('\n')
+        .map(line => {
+          const matches = line.match(/\*\*/g);
+          if (matches && matches.length % 2 !== 0) {
+            return line.replace(/\*\*/g, '');
+          }
+          return line;
+        })
+        .join('\n');
+
+      return out.replace(/\n{3,}/g, '\n\n').trim();
     }
 
     function simplifyPlainArabicText(text) {
@@ -2849,16 +3100,20 @@
     }
 
     function renderMarkdownHTML(rawText, forceSimple = false) {
-      let cleaned = cleanLeaked(rawText).replace(/\n{3,}/g, '\n\n').trim();
+      let cleaned = stripCrypticAndEnglishThinking(rawText);
       if (forceSimple || (S.finTier || 'simple') === 'simple') {
         cleaned = simplifyPlainArabicText(cleaned);
+      }
+      if (!cleaned) {
+        cleaned = S.lang === 'ar'
+          ? 'تم استكمال التحليل وإعداد النتيجة النهائية بناءً على البيانات المتاحة.'
+          : 'Analysis complete. Final executive result is ready.';
       }
       if (window.marked && window.DOMPurify) {
         marked.setOptions({ breaks: true, gfm: true });
         const safeHtml = DOMPurify.sanitize(marked.parse(cleaned));
         const temp = document.createElement('div');
         temp.innerHTML = safeHtml;
-        // Wrap every table in a horizontal scroll container so Arabic words never split vertically
         temp.querySelectorAll('table').forEach(tbl => {
           const wrap = document.createElement('div');
           wrap.className = 'table-scroll-wrap';
@@ -2868,6 +3123,28 @@
         return temp.innerHTML;
       }
       return cleaned;
+    }
+
+    /* ===== Unified Executive Brief Header Banner (Same Beauty in General Chat & Project Mode) ===== */
+    function buildExecutiveBriefHeader(isProjectMode = false) {
+      const banner = el('div', 'exec-brief-banner');
+      const brandSide = el('div', 'exec-brief-brand');
+
+      const miniLambda = el('span', 'exec-mini-lambda');
+      miniLambda.innerHTML = `<svg width="14" height="14" viewBox="0 0 64 64" fill="none"><path d="M17 50L32 14L47 50M13 50H22M42 50H51" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+      const logoSpan = el('span', 'exec-brief-logo', 'LOGOS — R.A.M.I');
+      const contextLabel = isProjectMode && activeWorkspace
+        ? `📁 ${activeWorkspace.name}`
+        : generalContextProject
+          ? `📁 ${generalContextProject.name}`
+          : (S.lang === 'ar' ? '⚡ النتيجة النهائية • قواعد بيانات وإنترنت' : '⚡ Final Result • DBs, Files & Web');
+      const tagSpan = el('span', 'exec-brief-tag' + (isProjectMode ? ' proj-tag' : ''), contextLabel);
+      brandSide.append(miniLambda, logoSpan, tagSpan);
+
+      const dateSpan = el('span', 'exec-brief-date', new Date().toLocaleTimeString(S.lang === 'ar' ? 'ar-IQ' : 'en-US', { hour: '2-digit', minute: '2-digit' }));
+      banner.append(brandSide, dateSpan);
+      return banner;
     }
 
     /* ===== Smart Format Detector & Multi-Format File Generator (PDF / Excel / Word) ===== */
@@ -2916,16 +3193,16 @@
           <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
           <head><meta charset='utf-8'><title>${title}</title>
           <style>
-            body { font-family: 'Cairo', 'Segoe UI', Arial, sans-serif; direction: ${dir}; line-height: 1.75; color: #1e293b; padding: 24px; }
+            body { font-family: 'Cairo', 'Segoe UI', Arial, sans-serif; direction: ${dir}; line-height: 1.85; color: #1e293b; padding: 24px; }
             h1, h2, h3 { color: #0284c7; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
             table { width: 100%; border-collapse: collapse; margin: 14px 0; }
             th { background: #0f172a; color: #ffffff; padding: 8px; border: 1px solid #94a3b8; }
             td { padding: 8px; border: 1px solid #cbd5e1; }
-            .header-box { background: #0f172a; color: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 18px; }
+            .header-box { background: #000000; color: #ffffff; padding: 16px; border-radius: 8px; margin-bottom: 18px; }
           </style></head>
           <body>
             <div class="header-box">
-              <h2 style="color:#38bdf8;margin:0;border:0;">LOGOS — R.A.M.I Consulting Intelligence</h2>
+              <h2 style="color:#ffffff;margin:0;border:0;">Λ LOGOS — R.A.M.I Consulting Intelligence</h2>
               <div>${title} • ${new Date().toLocaleDateString()}</div>
             </div>
             ${containerEl.innerHTML}
@@ -2934,7 +3211,6 @@
         return { filename: fileBase + '.doc', url: URL.createObjectURL(blob), size: blob.size, format: 'docx', label: 'WORD (DOC)' };
       }
 
-      // Default: High-Resolution Arabic/English PDF Report
       const dir = S.lang === 'ar' ? 'rtl' : 'ltr';
       const title = activeWorkspace?.name || generalContextProject?.name || 'LOGOS / R.A.M.I Intelligence';
       const mountHost = document.createElement('div');
@@ -2947,13 +3223,13 @@
         background: #ffffff;
         color: #0f172a;
         padding: 24px;
-        line-height: 1.75;
+        line-height: 1.85;
         width: 794px;
       `;
       wrapper.innerHTML = `
-        <div style="background:#0f172a;color:#ffffff;padding:18px 22px;border-radius:12px;margin-bottom:18px;border-bottom:4px solid #38bdf8;">
-          <div style="font-size:20px;font-weight:800;letter-spacing:2px;color:#38bdf8;">LOGOS — R.A.M.I</div>
-          <div style="font-size:15px;font-weight:700;margin-top:4px;">${title}</div>
+        <div style="background:#000000;color:#ffffff;padding:18px 22px;border-radius:12px;margin-bottom:18px;border-bottom:4px solid #38bdf8;">
+          <div style="font-size:20px;font-weight:800;letter-spacing:2px;color:#ffffff;">Λ LOGOS — R.A.M.I</div>
+          <div style="font-size:15px;font-weight:700;margin-top:4px;color:#38bdf8;">${title}</div>
           <div style="font-size:12px;color:#94a3b8;margin-top:2px;">${new Date().toLocaleString()}</div>
         </div>
         <div class="pdf-content-area">${containerEl.innerHTML}</div>
@@ -3034,9 +3310,31 @@
       toast('✓ تم تجهيز الملف: ' + built.filename);
     }
 
-    /* ===== Backend File Deliverable Builder ===== */
+    /* ===== Backend File Deliverable & Comprehensive File Icons ===== */
     const fmt = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
-    const ICO = { pdf: '📕', png: '🖼', jpg: '🖼', jpeg: '🖼', webp: '🖼', mp3: '🎵', wav: '🎵', mp4: '🎞', zip: '🗜', csv: '📊', xlsx: '📊', doc: '📘', docx: '📘', py: '🧩', js: '🧩', json: '🧩', html: '🌐' };
+    const ICO = {
+      // Spreadsheets & Tabular Exports
+      xlsx: '📊', xls: '📊', xlsm: '📊', xlsb: '📊', ods: '📊', csv: '📑', tsv: '📑',
+      // Commercial & POS Databases
+      sql: '🗄️', db: '🗄️', sqlite: '🗄️', sqlite3: '🗄️', mdb: '🗃️', accdb: '🗃️', dbf: '🗃️', bak: '💾',
+      // Structured Data & ERP/Accounting Reports
+      xml: '🧬', json: '🧬', jsonl: '🧬', yaml: '🧬', yml: '🧬', rtf: '📋',
+      // Documents & Archives
+      pdf: '📕', doc: '📘', docx: '📘', txt: '📝', log: '📝', md: '📝',
+      zip: '🗜️', rar: '🗜️', '7z': '🗜️',
+      // Images & Code
+      png: '🖼️', jpg: '🖼️', jpeg: '🖼️', webp: '🖼️', heic: '🖼️', tiff: '🖼️', bmp: '🖼️',
+      mp3: '🎵', wav: '🎵', mp4: '🎞️', py: '🧩', js: '🧩', html: '🌐'
+    };
+
+    function getFormatCategoryBadge(filename) {
+      const ext = (filename || '').split('.').pop().toLowerCase();
+      if (['sql', 'db', 'sqlite', 'sqlite3', 'mdb', 'accdb', 'dbf', 'bak'].includes(ext)) return 'قاعدة بيانات تجارية';
+      if (['xlsx', 'xls', 'xlsm', 'xlsb', 'ods', 'csv', 'tsv'].includes(ext)) return 'جداول مالية';
+      if (['xml', 'json', 'jsonl', 'yaml', 'yml', 'rtf'].includes(ext)) return 'تصدير نظام ERP/POS';
+      if (['zip', 'rar', '7z'].includes(ext)) return 'أرشيف ملفات';
+      return ext.toUpperCase();
+    }
 
     function b64ToBlobUrl(b64, mime) {
       const bin = atob(b64), bytes = new Uint8Array(bin.length);
@@ -3044,7 +3342,7 @@
       return URL.createObjectURL(new Blob([bytes], { type: mime || 'application/pdf' }));
     }
 
-    function extractDeliverable(d, userPrompt = '') {
+    function extractDeliverable(d) {
       let fileObj = null;
       if (d && d.file && d.file.base64) {
         const mime = d.file.mime_type || 'application/pdf';
@@ -3055,7 +3353,7 @@
           size: d.file.size_bytes || Math.round(d.file.base64.length * 0.75)
         };
       }
-      let reply = cleanLeaked((d && (d.reply || d.response || d.message || d.answer || d.output || d.final_response)) || '');
+      let reply = stripCrypticAndEnglishThinking((d && (d.reply || d.response || d.message || d.answer || d.output || d.final_response)) || '');
       const fileRe = /\[FILE:\s*([^\]]+?)\s*\]([\s\S]*?)(?:\[\/FILE\]|$)/i;
       const m = reply.match(fileRe);
       if (m) {
@@ -3068,7 +3366,7 @@
           fileObj = { filename: fname, mime, url: URL.createObjectURL(blob), size: blob.size };
         }
       }
-      if (!reply && fileObj) reply = 'Generated ' + fileObj.filename;
+      if (!reply && fileObj) reply = 'تم تجهيز الملف: ' + fileObj.filename;
       return { reply, fileObj };
     }
 
@@ -3096,10 +3394,10 @@
       const prompts = S.lang === 'ar'
         ? (proj
           ? [
-              [`📊 حلل ملفات "${proj.name}"`, `راجع ملفات وبيانات مشروع "${proj.name}" وأعطني أهم الملاحظات المالية والتجارية.`],
+              [`📊 حلل ملفات "${proj.name}"`, `راجع ملفات وقواعد بيانات مشروع "${proj.name}" وأعطني أهم الملاحظات المالية والتجارية.`],
               [`💰 كيف أزيد أرباح "${proj.name}"؟`, `بناءً على بيانات مشروع "${proj.name}"، ما هي أسرع 3 خطوات لزيادة صافي الربح؟`],
-              [`⚠️ ما هي مخاطر السيولة لدينا؟`, `افحص التدفق النقدي والمصاريف في مشروع "${proj.name}" ونبهني لأي خطر مالي.`],
-              [`❓ اسألني لتدقيق مشروعي`, `اطرح عليّ 3 أسئلة ذكية حول ملفات ووضع مشروع "${proj.name}" لتكتشف لي فرص التحسين.`]
+              [`🌐 قارن بأسعار السوق الحالية`, `ابحث في الإنترنت وقارن مؤشرات مشروع "${proj.name}" بمتوسطات السوق الحالية.`],
+              [`⚠️ فحص السيولة والمخاطر`, `افحص التدفق النقدي والمصاريف في مشروع "${proj.name}" ونبهني لأي خطر مالي.`]
             ]
           : [
               ['💡 نصيحة مالية سريعة لمشروعي', 'أعطني نصيحة مالية وتجارية سريعة وعملية لتحسين الربحية وتقليل الهدر في مشروعي.'],
@@ -3108,9 +3406,9 @@
             ])
         : (proj
           ? [
-              [`📊 Analyze "${proj.name}" files`, `Review the uploaded files for "${proj.name}" and highlight key financial insights.`],
+              [`📊 Analyze "${proj.name}" DBs & files`, `Review the uploaded files and databases for "${proj.name}" and highlight key financial insights.`],
               [`💰 Boost "${proj.name}" profit`, `Based on "${proj.name}", what are the fastest 3 actions to increase net profit?`],
-              [`❓ Ask me to audit my project`, `Ask me 3 targeted questions about "${proj.name}" files to uncover hidden financial solutions.`]
+              [`🌐 Compare with market benchmarks`, `Search the web and compare "${proj.name}" metrics against current industry benchmarks.`]
             ]
           : [
               ['💡 Quick financial tip', 'Give me a practical, high-impact financial and business tip to improve cash flow and margins.'],
@@ -3146,7 +3444,7 @@
       generalContextProject = ALL_PROJECTS.find(p => String(p.id) === String(projId)) || null;
       renderQuickPrompts();
       if (generalContextProject) {
-        toast(`✓ تم ربط المحادثة العامة بمشروع: ${generalContextProject.name}`);
+        toast(`✓ تم ربط المحادثة العامة بملفات مشروع: ${generalContextProject.name}`);
       }
     }
 
@@ -3154,8 +3452,8 @@
       const proj = generalContextProject;
       if (proj) {
         inp.value = S.lang === 'ar'
-          ? `استناداً إلى ملفات وبيانات مشروع "${proj.name}" (${SECTOR_NAMES[proj.industry] || proj.industry})، أعطني نصيحة مالية سريعة وحلولاً عملية فورية.`
-          : `Based on "${proj.name}" files and data, give me a quick financial tip and immediate practical solutions.`;
+          ? `استناداً إلى ملفات وقواعد بيانات مشروع "${proj.name}" (${SECTOR_NAMES[proj.industry] || proj.industry})، أعطني نصيحة مالية سريعة وحلولاً عملية فورية.`
+          : `Based on "${proj.name}" files and databases, give me a quick financial tip and immediate practical solutions.`;
       } else {
         inp.value = S.lang === 'ar'
           ? 'أعطني نصيحة مالية وتجارية سريعة ومهمة لأي صاحب مشروع مع خطوات تطبيقها.'
@@ -3191,15 +3489,15 @@
 
     function addMsg(role, txt) {
       const m = el('div', 'm ' + role), b = el('div', 'bub');
-      b.dir = 'auto';
+      b.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
       if (role === 'ai' && txt) {
+        const isProj = activeWorkspace !== null;
         const contentBox = el('div', 'md-rich');
+        contentBox.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
         contentBox.innerHTML = renderMarkdownHTML(txt);
-        if (activeWorkspace) {
-          // Project Mode: Exclusively File Deliverable Card
-          renderProjectExclusiveFileCard(b, contentBox, txt, 'تقرير_المشروع');
-        } else {
-          b.append(buildAiTopToolbar(contentBox), contentBox);
+        b.append(buildExecutiveBriefHeader(isProj), buildAiTopToolbar(contentBox), contentBox);
+        if (isProj) {
+          attachProjectDownloadCard(b, contentBox, txt, 'تقرير_المشروع', null);
         }
       } else {
         b.textContent = txt;
@@ -3214,8 +3512,9 @@
     function setMode(m) {
       S.mode = m;
       save();
-      $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-      $('[data-k=mode]').value = m;
+      $$('#projectModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+      if ($('[data-k=mode]')) $('[data-k=mode]').value = m;
+      syncArchitectureUI();
     }
 
     function sendOrStop() { if (busy && ctl) ctl.abort(); else send(); }
@@ -3225,11 +3524,14 @@
       if (!rawTxt || busy) return;
 
       const isProjectMode = activeWorkspace !== null;
+      const isGreeting = !isProjectMode && isCasualGreeting(rawTxt) && !overrideOptions?.hasFile;
       const isFinancial = overrideOptions?.isFinancial ?? (isProjectMode || isFinancialOrBusinessQuery(rawTxt, !!overrideOptions?.hasFile));
-      const chosenTier = overrideOptions?.tier ?? (isProjectMode ? 'detailed' : (S.finTier || 'simple'));
+      const chosenTier = overrideOptions?.tier ?? (S.finTier || 'simple');
       const isSolutionsReq = !!overrideOptions?.isSolutionsReq;
       const isFinalReportReq = !!overrideOptions?.isFinalReportReq;
       const displayUserText = overrideOptions?.displayText ?? rawTxt;
+
+      const useMultiAgent = isProjectMode && S.mode === 'agent';
 
       stopSpeak();
       audio();
@@ -3245,30 +3547,38 @@
 
       const m = addMsg('ai', '');
       m.firstChild.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
-      const agent = S.mode === 'agent';
       setState('orch');
-      setChips([], agent);
+      setChips([], useMultiAgent);
 
       const effectiveWorkspaceId = activeWorkspace ? activeWorkspace.id : (generalContextProject ? generalContextProject.id : null);
-      const finalPrompt = buildPromptWithStyle(rawTxt, chosenTier, isFinancial, isSolutionsReq);
+      const finalPrompt = buildPromptWithStyle(rawTxt, chosenTier, isFinancial, isSolutionsReq, isProjectMode);
 
       try {
         const payload = {
           message: finalPrompt,
           prompt: finalPrompt,
+          mode: useMultiAgent ? 'agent' : 'chat',
+          fast_mode: !useMultiAgent,
+          use_multi_agent: useMultiAgent,
+          show_steps: false,
+          hide_thinking: true,
+          final_output_only: true,
+          output_language: S.lang === 'ar' ? 'Arabic' : 'English',
+          enable_web_search: !isProjectMode,
+          enable_file_search: true,
           workspace_id: effectiveWorkspaceId,
-          response_style: isFinancial ? chosenTier : 'general',
+          response_style: isGreeting ? 'casual' : (isFinancial ? chosenTier : 'general'),
           financial_mode: isFinancial,
           history: H.slice(-8)
         };
         const d = await jpost('/api/chat', payload, ctl.signal);
-        const { reply, fileObj } = extractDeliverable(d, rawTxt);
+        const { reply, fileObj } = extractDeliverable(d);
         d._cleanReply = reply;
         d._fileObj = fileObj;
-        d._meta = { rawTxt, isFinancial, tier: chosenTier, isSolutionsReq, isFinalReportReq, isProjectMode };
+        d._meta = { rawTxt, isFinancial, isGreeting, tier: chosenTier, isSolutionsReq, isFinalReportReq, isProjectMode, useMultiAgent };
         H.push({ role: 'user', content: displayUserText }, { role: 'assistant', content: reply || '' });
         await fill(m, d);
-        setChips(d.agents_used || []);
+        setChips(useMultiAgent ? (d.agents_used || []) : []);
         setState('idle');
 
         if (isFinalReportReq && activeWorkspace && reply) {
@@ -3301,16 +3611,15 @@
       scr();
     }
 
-    async function renderProjectExclusiveFileCard(bub, contentBox, replyText, promptText = '', backendFileObj = null) {
-      bub.innerHTML = '';
+    async function attachProjectDownloadCard(bub, contentBox, replyText, promptText = '', backendFileObj = null) {
       const bestFormat = backendFileObj
         ? (backendFileObj.filename.split('.').pop().toLowerCase() === 'xlsx' ? 'xlsx' : backendFileObj.filename.split('.').pop().toLowerCase().startsWith('doc') ? 'docx' : 'pdf')
         : detectBestExportFormatFromText(promptText, replyText, contentBox);
 
       const formatDescriptions = {
-        pdf: 'ملف PDF تنفيذي منسق (مناسب للتقارير والتحليلات المالية والتشخيصية)',
-        xlsx: 'ملف Excel رقمي منظم (مناسب للجداول المالية والميزانيات والتدفقات النقدية)',
-        docx: 'مستند Word احترافي (مناسب للمقترحات وخطط العمل والمذكرات الإدارية)'
+        pdf: 'ملف PDF تنفيذي منسق للتقرير والتحليل المالي',
+        xlsx: 'ملف Excel رقمي منظم للجداول المالية والميزانيات',
+        docx: 'مستند Word احترافي لخطط العمل والمذكرات'
       };
 
       const fileCard = el('div', 'project-file-deliverable');
@@ -3318,30 +3627,21 @@
       const idBox = el('div', 'pfd-identity');
       const iconBox = el('div', `pfd-icon-box fmt-${bestFormat}`, bestFormat === 'xlsx' ? '📊' : bestFormat === 'docx' ? '📘' : '📕');
       const infoDiv = el('div', '');
-      const titleEl = el('div', 'pfd-title', backendFileObj ? backendFileObj.filename : '⏳ جاري تجهيز ملف التقرير المالي...');
+      const titleEl = el('div', 'pfd-title', backendFileObj ? backendFileObj.filename : '⏳ جاري تجهيز ملف التقرير...');
       const subEl = el('div', 'pfd-sub', formatDescriptions[bestFormat]);
       infoDiv.append(titleEl, subEl);
       idBox.append(iconBox, infoDiv);
 
       const actionsRow = el('div', 'pfd-actions');
-      const primaryDlBtn = el('a', `pfd-primary-dl fmt-${bestFormat}`, '⬇ فتح / تحميل الملف');
+      const primaryDlBtn = el('a', `pfd-primary-dl fmt-${bestFormat}`, '⬇ تحميل الملف');
       primaryDlBtn.style.opacity = backendFileObj ? '1' : '0.65';
 
-      const previewBtn = el('button', 'rp', '👁 معاينة كاملة');
-      previewBtn.type = 'button';
-      previewBtn.onclick = () => openFullscreenSolutions(contentBox.innerHTML);
-
-      const audioBtn = el('button', 'rp', '🔊 استماع');
-      audioBtn.type = 'button';
-      audioBtn.onclick = () => toggleReadAloud(contentBox.innerText, audioBtn);
-
-      actionsRow.append(primaryDlBtn, previewBtn, audioBtn);
+      actionsRow.append(primaryDlBtn);
       topRow.append(idBox, actionsRow);
       fileCard.append(topRow);
 
-      // Alternative formats strip (PDF / Excel / Word)
       const altStrip = el('div', 'export-strip');
-      altStrip.append(el('span', 'mut', 'صيغ بديلة لنفس التحليل:'));
+      altStrip.append(el('span', 'mut', 'تصدير بصيغة أخرى:'));
       [
         ['pdf', '📕 PDF'],
         ['xlsx', '📊 Excel'],
@@ -3355,7 +3655,6 @@
       fileCard.append(altStrip);
       bub.append(fileCard);
 
-      // Build the primary file immediately so it is ready to open/download with one click
       if (backendFileObj) {
         primaryDlBtn.href = backendFileObj.url;
         primaryDlBtn.download = backendFileObj.filename;
@@ -3373,111 +3672,101 @@
       }
     }
 
+    /* Unified Final Result Renderer: Identical Luxury Layout & Typography in General Chat AND Project Mode */
     async function fill(m, d) {
       const reply = d._cleanReply != null ? d._cleanReply : (d.reply || '');
       const meta = d._meta || {
         rawTxt: '',
         isFinancial: isFinancialOrBusinessQuery(reply),
+        isGreeting: false,
         tier: S.finTier || 'simple',
         isSolutionsReq: false,
         isFinalReportReq: false,
-        isProjectMode: activeWorkspace !== null
+        isProjectMode: activeWorkspace !== null,
+        useMultiAgent: activeWorkspace !== null && S.mode === 'agent'
       };
       const bub = m.firstChild;
       bub.innerHTML = '';
+      bub.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
 
-      // Render Clean Formatted Markdown Content (used directly in General Chat, or packaged into File in Project Mode)
       const contentBox = el('div', 'md-rich');
-      contentBox.innerHTML = renderMarkdownHTML(reply, meta.tier === 'simple' && !meta.isProjectMode);
+      contentBox.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+      contentBox.innerHTML = renderMarkdownHTML(reply, meta.tier === 'simple');
 
-      // ===== PROJECT MODE: Deliver Exclusively as Smart File (PDF / Excel / Word) =====
-      if (meta.isProjectMode) {
-        await renderProjectExclusiveFileCard(bub, contentBox, reply, meta.rawTxt, d._fileObj);
-      } else {
-        // ===== GENERAL CHAT MODE =====
-        bub.append(buildAiTopToolbar(contentBox));
-
-        if (meta.isFinancial && !meta.isSolutionsReq) {
-          const tierBar = el('div', 'fin-tier-bar');
-          const tiers = [
-            ['simple', t('tierSimple')],
-            ['detailed', t('tierDetailed')],
-            ['concise', t('tierConcise')]
-          ];
-          tiers.forEach(([tierKey, tierLabel]) => {
-            const tb = el('button', 'tier-btn' + (meta.tier === tierKey ? ' active' : ''));
-            tb.type = 'button';
-            tb.dataset.tier = tierKey;
-            tb.innerHTML = `${TIER_ICONS[tierKey]}<span>${tierLabel}</span>`;
-            tb.onclick = () => {
-              setPreferredTier(tierKey, false);
-              send({
-                promptText: meta.rawTxt,
-                displayText: `${tierLabel}: ${meta.rawTxt}`,
-                isFinancial: true,
-                tier: tierKey
-              });
-            };
-            tierBar.append(tb);
-          });
-          bub.append(tierBar);
-        }
-
-        bub.append(contentBox);
-
-        if (meta.isFinancial && !meta.isSolutionsReq && !meta.isFinalReportReq) {
-          const solWrap = el('div', 'solutions-action-wrap');
-          const solBtn = el('button', 'solutions-cta', t('getSolutionsBtn'));
-          solBtn.type = 'button';
-          solBtn.onclick = () => {
-            const qPrompt = meta.rawTxt
-              ? `بناءً على التحليل أعلاه للسؤال: "${meta.rawTxt}"، ما هي الحلول المالية والتجارية العملية المقترحة؟`
-              : 'قدّم لي الحلول المالية والتجارية العملية المقترحة بناءً على هذا التحليل.';
-            send({
-              promptText: qPrompt,
-              displayText: t('getSolutionsBtn'),
-              isFinancial: true,
-              tier: meta.tier,
-              isSolutionsReq: true
-            });
-          };
-          solWrap.append(solBtn);
-          bub.append(solWrap);
-        }
-
-        if (d._fileObj) {
-          const fo = d._fileObj, ext = fo.filename.split('.').pop().toLowerCase();
-          const fc = el('div', 'fcard g'), fm = el('div', 'fmeta'), fi = el('div', 'finfo');
-          fi.append(el('div', 'fname', fo.filename), el('div', 'fsub', ext.toUpperCase() + ' · ' + fmt(fo.size || 0)));
-          fm.append(el('span', '', ICO[ext] || '📄'), fi);
-          const dlBtn = el('a', 'fdl', '⬇ ' + t('dl'));
-          dlBtn.href = fo.url;
-          dlBtn.download = fo.filename;
-          dlBtn.target = '_blank';
-          dlBtn.rel = 'noopener';
-          fc.append(fm, dlBtn);
-          m.append(fc);
-        }
+      if (!meta.isGreeting) {
+        bub.append(buildExecutiveBriefHeader(meta.isProjectMode), buildAiTopToolbar(contentBox));
       }
 
-      // Specialist steps (if expanded)
-      (d.steps || []).forEach(s => {
-        const a = AG.find(x => x[0] === s.agent) || ['', '•', s.agent, s.agent];
-        const agentDisplayName = S.lang === 'ar' ? a[3] : a[2];
-        const c = el('details', 'card g');
-        c.open = !!S.expand;
-        const rawOut = typeof s.output === 'string' ? s.output : JSON.stringify(s.output, null, 1);
-        const out = cleanLeaked(rawOut).replace(/\[FILE:\s*([^\]]+?)\s*\][\s\S]*$/i, '[Generated file: $1]');
-        c.append(el('summary', '', a[1] + ' ' + agentDisplayName), el('div', 'ins', cleanLeaked(s.instruction || '')), el('pre', '', out));
-        m.append(c);
-      });
+      if (meta.isFinancial && !meta.isSolutionsReq && !meta.isGreeting) {
+        const tierBar = el('div', 'fin-tier-bar');
+        const tiers = [
+          ['simple', t('tierSimple')],
+          ['detailed', t('tierDetailed')],
+          ['concise', t('tierConcise')]
+        ];
+        tiers.forEach(([tierKey, tierLabel]) => {
+          const tb = el('button', 'tier-btn' + (meta.tier === tierKey ? ' active' : ''));
+          tb.type = 'button';
+          tb.dataset.tier = tierKey;
+          tb.innerHTML = `${TIER_ICONS[tierKey]}<span>${tierLabel}</span>`;
+          tb.onclick = () => {
+            setPreferredTier(tierKey, false);
+            send({
+              promptText: meta.rawTxt,
+              displayText: `${tierLabel}: ${meta.rawTxt}`,
+              isFinancial: true,
+              tier: tierKey
+            });
+          };
+          tierBar.append(tb);
+        });
+        bub.append(tierBar);
+      }
+
+      bub.append(contentBox);
+
+      if (meta.isFinancial && !meta.isSolutionsReq && !meta.isFinalReportReq && !meta.isGreeting) {
+        const solWrap = el('div', 'solutions-action-wrap');
+        const solBtn = el('button', 'solutions-cta', t('getSolutionsBtn'));
+        solBtn.type = 'button';
+        solBtn.onclick = () => {
+          const qPrompt = meta.rawTxt
+            ? `بناءً على التحليل أعلاه للسؤال: "${meta.rawTxt}"، ما هي الحلول المالية والتجارية العملية المقترحة؟`
+            : 'قدّم لي الحلول المالية والتجارية العملية المقترحة بناءً على هذا التحليل.';
+          send({
+            promptText: qPrompt,
+            displayText: t('getSolutionsBtn'),
+            isFinancial: true,
+            tier: meta.tier,
+            isSolutionsReq: true
+          });
+        };
+        solWrap.append(solBtn);
+        bub.append(solWrap);
+      }
+
+      if (meta.isProjectMode) {
+        await attachProjectDownloadCard(bub, contentBox, reply, meta.rawTxt, d._fileObj);
+      } else if (d._fileObj) {
+        const fo = d._fileObj, ext = fo.filename.split('.').pop().toLowerCase();
+        const fc = el('div', 'fcard g'), fm = el('div', 'fmeta'), fi = el('div', 'finfo');
+        fi.append(el('div', 'fname', fo.filename), el('div', 'fsub', ext.toUpperCase() + ' · ' + fmt(fo.size || 0)));
+        fm.append(el('span', '', ICO[ext] || '📄'), fi);
+        const dlBtn = el('a', 'fdl', '⬇ ' + t('dl'));
+        dlBtn.href = fo.url;
+        dlBtn.download = fo.filename;
+        dlBtn.target = '_blank';
+        dlBtn.rel = 'noopener';
+        fc.append(fm, dlBtn);
+        m.append(fc);
+      }
 
       const f = el('div', 'foot');
       if ((d.agents_used || []).includes('workspaces')) {
         f.append(el('span', 'badge', '✓ ' + t('saved')));
         loadProj();
       }
-      if (!meta.isProjectMode) {
+      if (!meta.isGreeting) {
         const readBtn = el('button', 'rp', '🔊 ' + t('listenSol'));
         readBtn.type = 'button';
         readBtn.onclick = () => toggleReadAloud(contentBox.innerText, readBtn);
@@ -3535,7 +3824,7 @@
       if (!wsId || !snippet) return;
       try {
         const prev = getProjectFileSnippets(wsId);
-        const combined = `${prev}\n--- ${filename} ---\n${snippet}`.slice(-12000);
+        const combined = `${prev}\n--- ${filename} ---\n${snippet}`.slice(-14000);
         localStorage.setItem(`logos_file_snippets_${wsId}`, combined);
       } catch {}
     }
@@ -3636,6 +3925,7 @@
       $('#wsActiveBar').hidden = true;
       $('#generalAdvisorStrip').hidden = false;
       applyBannerVisibilityUI();
+      syncArchitectureUI();
       updateTopModeUI('chat');
       syncGeneralProjectDropdown();
       setWsTab('chat');
@@ -3650,6 +3940,7 @@
       $('#wsActiveBar').hidden = false;
       $('#generalAdvisorStrip').hidden = true;
       applyBannerVisibilityUI();
+      syncArchitectureUI();
       $('#wsActiveTitle').textContent = ws.name;
       const secLabel = SECTOR_NAMES[ws.industry] || ws.industry || 'عام';
       $('#wsActiveMeta').textContent = `${secLabel} • ${ws.location || 'العراق'} • ${ws.currency || 'IQD'}`;
@@ -3686,22 +3977,25 @@
       }
       files.forEach(f => {
         const row = el('div', 'row');
+        const ext = (f.filename || '').split('.').pop().toLowerCase();
+        const fIcon = el('span', '', ICO[ext] || '📄');
         const info = el('div', 'n', f.filename);
-        const tag = el('span', 'tag', `جاهز للتحليل ✓ • ${fmt(f.size_bytes || 0)}`);
+        const catLabel = getFormatCategoryBadge(f.filename);
+        const tag = el('span', 'tag', `${catLabel} • ${fmt(f.size_bytes || 0)}`);
         const analyzeNowBtn = el('button', 'exp-btn', '📊 تحليل');
         analyzeNowBtn.type = 'button';
         analyzeNowBtn.onclick = e => {
           e.stopPropagation();
           setWsTab('chat');
           send({
-            promptText: `قم بتحليل ملف "${f.filename}" المرفوع في هذا المشروع بمرونة كاملة، واستخرج أهم المؤشرات والحلول المالية والتجارية.`,
-            displayText: `تحليل ملف: ${f.filename}`,
+            promptText: `قم بتحليل ملف أو قاعدة بيانات "${f.filename}" المرفوعة في هذا المشروع بمرونة كاملة، واستخرج الجداول الرئيسية والمؤشرات والحلول المالية والتجارية.`,
+            displayText: `تحليل قاعدة البيانات / الملف: ${f.filename}`,
             isFinancial: true,
             hasFile: true,
-            tier: 'detailed'
+            tier: S.finTier || 'simple'
           });
         };
-        row.append(info, tag, analyzeNowBtn);
+        row.append(fIcon, info, tag, analyzeNowBtn);
         row.onclick = async () => {
           try {
             const dl = await jget(`/api/files/download?key=${encodeURIComponent(f.key)}`);
@@ -3792,7 +4086,8 @@
             buildFullBtn.onclick = () => generateProjectFinalReport();
             cCard.append(buildFullBtn);
 
-            const detailsSaved = el('details', 'card g');
+            const detailsSaved = el('details', 'panel-card g');
+            detailsSaved.style.padding = '12px 15px';
             detailsSaved.append(el('summary', '', `📋 عرض الإجابات المحفوظة (${savedAnswersList.length})`));
             const listWrap = el('div', '');
             listWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:8px;';
@@ -3857,7 +4152,7 @@
 
       setWsTab('chat');
       send({
-        promptText: `أعدّ التقرير المالي والتجاري النهائي المتكامل والشامل لمشروع "${activeWorkspace.name}" بالاعتماد على جميع الملفات المرفوعة والبيانات الإيضاحية المحفوظة، متضمناً: الملخص التنفيذي، القوائم والمؤشرات المالية، تقييم المخاطر، وخطة الحلول العملية في جداول منظمة.${qaContext}`,
+        promptText: `أعدّ التقرير المالي والتجاري النهائي المتكامل والشامل لمشروع "${activeWorkspace.name}" بالاعتماد على جميع الملفات وقواعد البيانات المرفوعة والبيانات الإيضاحية المحفوظة، متضمناً: الملخص التنفيذي، القوائم والمؤشرات المالية، تقييم المخاطر، وخطة الحلول العملية في جداول منظمة.${qaContext}`,
         displayText: `✨ إنشاء التقرير النهائي المتكامل لمشروع "${activeWorkspace.name}"`,
         isFinancial: true,
         isFinalReportReq: true,
@@ -3865,23 +4160,158 @@
       });
     }
 
-    /* ===== Flexible Client-Side File Snippet Extractor ===== */
+    /* ===== Comprehensive Client-Side Business Database & Multi-Format Extractor ===== */
+    function cleanRtfText(rtf) {
+      return String(rtf || '')
+        .replace(/\\par[d]?/g, '\n')
+        .replace(/\\tab/g, '\t')
+        .replace(/\\'[0-9a-fA-F]{2}/g, ' ')
+        .replace(/\{\\[^{}]+\}/g, '')
+        .replace(/\\[a-zA-Z]+-?\d* ?/g, '')
+        .replace(/[{}]/g, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    function summarizeSqlDump(sqlText) {
+      const lines = String(sqlText || '').split('\n');
+      const tables = [];
+      const inserts = [];
+      for (const l of lines) {
+        const trimmed = l.trim();
+        if (/^CREATE\s+TABLE/i.test(trimmed)) tables.push(trimmed);
+        else if (/^INSERT\s+INTO/i.test(trimmed) && inserts.length < 35) inserts.push(trimmed.slice(0, 320));
+      }
+      if (tables.length || inserts.length) {
+        return `[بنية قاعدة بيانات SQL]\nالجداول المكتشفة (${tables.length}):\n${tables.join('\n')}\n\nعينة من السجلات (${inserts.length}):\n${inserts.join('\n')}`.slice(0, 4800);
+      }
+      return String(sqlText || '').slice(0, 4800);
+    }
+
+    async function extractSqlitePreview(arrayBuffer) {
+      if (typeof window.initSqlJs !== 'function') return '';
+      try {
+        const SQL = await window.initSqlJs({
+          locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}`
+        });
+        const db = new SQL.Database(new Uint8Array(arrayBuffer));
+        const res = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';");
+        if (!res.length || !res[0].values.length) {
+          db.close();
+          return '';
+        }
+        const tableNames = res[0].values.map(r => r[0]);
+        let summary = `[قاعدة بيانات SQLite — عدد الجداول: ${tableNames.length}]\nالجداول: ${tableNames.join(', ')}\n`;
+        for (const tbl of tableNames.slice(0, 6)) {
+          try {
+            const countRes = db.exec(`SELECT COUNT(*) FROM "${tbl.replace(/"/g, '""')}";`);
+            const rowCount = countRes[0]?.values?.[0]?.[0] ?? '?';
+            const rowsRes = db.exec(`SELECT * FROM "${tbl.replace(/"/g, '""')}" LIMIT 15;`);
+            summary += `\n--- جدول: ${tbl} (إجمالي السجلات: ${rowCount}) ---\n`;
+            if (rowsRes.length) {
+              summary += rowsRes[0].columns.join(' | ') + '\n';
+              rowsRes[0].values.forEach(row => {
+                summary += row.map(v => v == null ? '' : String(v)).join(' | ') + '\n';
+              });
+            }
+          } catch {}
+        }
+        db.close();
+        return summary.slice(0, 5000);
+      } catch {
+        return '';
+      }
+    }
+
     async function extractClientFilePreview(file) {
       const ext = file.name.split('.').pop().toLowerCase();
       try {
-        if ((ext === 'xlsx' || ext === 'xls' || ext === 'csv') && window.XLSX) {
+        // 1. Multi-Sheet Spreadsheets & Legacy DBF (XLSX, XLS, XLSM, XLSB, ODS, CSV, TSV, DBF)
+        if (['xlsx', 'xls', 'xlsm', 'xlsb', 'ods', 'csv', 'tsv', 'dbf'].includes(ext) && window.XLSX) {
           const buf = await file.arrayBuffer();
           const wb = XLSX.read(buf, { type: 'array' });
-          const firstSheet = wb.Sheets[wb.SheetNames[0]];
-          const csvText = XLSX.utils.sheet_to_csv(firstSheet);
-          return csvText.split('\n').slice(0, 45).join('\n').slice(0, 3500);
+          const sheetNames = wb.SheetNames || [];
+          let multiSheetOut = `[ملف جداول بيانات — الأوراق: ${sheetNames.join('، ')}]\n`;
+          for (const sName of sheetNames.slice(0, 5)) {
+            const sheet = wb.Sheets[sName];
+            const csvText = XLSX.utils.sheet_to_csv(sheet);
+            const snippet = csvText.split('\n').filter(r => r.replace(/,/g, '').trim()).slice(0, 28).join('\n');
+            if (snippet) {
+              multiSheetOut += `\n=== الورقة: ${sName} ===\n${snippet}\n`;
+            }
+          }
+          return multiSheetOut.slice(0, 5000);
         }
-        if (ext === 'txt' || ext === 'json' || ext === 'md') {
+
+        // 2. SQLite / POS Databases (.db, .sqlite, .sqlite3)
+        if (['db', 'sqlite', 'sqlite3'].includes(ext)) {
+          const buf = await file.arrayBuffer();
+          const sqliteOut = await extractSqlitePreview(buf);
+          if (sqliteOut) return sqliteOut;
+        }
+
+        // 3. SQL Database Dumps (.sql)
+        if (ext === 'sql') {
           const txt = await file.text();
-          return txt.slice(0, 3500);
+          return summarizeSqlDump(txt);
+        }
+
+        // 4. RTF Accounting / Crystal Reports Exports (.rtf)
+        if (ext === 'rtf') {
+          const txt = await file.text();
+          return cleanRtfText(txt).slice(0, 4800);
+        }
+
+        // 5. XML / JSON / JSONL / YAML / Plain Logs (.xml, .json, .jsonl, .yaml, .yml, .txt, .log, .md)
+        if (['xml', 'json', 'jsonl', 'yaml', 'yml', 'txt', 'log', 'md'].includes(ext)) {
+          const txt = await file.text();
+          if (ext === 'json') {
+            try {
+              const parsed = JSON.parse(txt);
+              return JSON.stringify(parsed, null, 2).slice(0, 4800);
+            } catch {}
+          }
+          return txt.slice(0, 4800);
+        }
+
+        // 6. Access Databases (.mdb, .accdb) — Extract readable table names / text strings as hint
+        if (['mdb', 'accdb'].includes(ext)) {
+          const buf = await file.arrayBuffer();
+          const bytes = new Uint8Array(buf.slice(0, 250000));
+          let ascii = '';
+          for (let i = 0; i < bytes.length; i++) {
+            const c = bytes[i];
+            if ((c >= 32 && c <= 126) || c === 10) ascii += String.fromCharCode(c);
+          }
+          const tokens = [...new Set(ascii.match(/[A-Za-z_][A-Za-z0-9_]{3,32}/g) || [])]
+            .filter(w => !/^(Standard|Jet|ACE|MSys|Table|Index|Value|True|False)$/i.test(w))
+            .slice(0, 45);
+          if (tokens.length) {
+            return `[قاعدة بيانات Microsoft Access (${ext.toUpperCase()}) — الحقول والجداول المكتشفة أولياً]:\n${tokens.join(', ')}`;
+          }
         }
       } catch (e) {}
       return '';
+    }
+
+    /* ===== Drag & Drop Binding for All Dropzones ===== */
+    function initDropzones() {
+      $$('.js-dropzone').forEach(zone => {
+        zone.addEventListener('dragover', e => {
+          e.preventDefault();
+          zone.classList.add('dragover');
+        });
+        zone.addEventListener('dragleave', () => {
+          zone.classList.remove('dragover');
+        });
+        zone.addEventListener('drop', e => {
+          e.preventDefault();
+          zone.classList.remove('dragover');
+          if (e.dataTransfer?.files?.length) {
+            upload(e.dataTransfer.files);
+          }
+        });
+      });
     }
 
     /* ===== Drawers & Upload ===== */
@@ -3949,7 +4379,7 @@
 
       for (const file of fileList) {
         $('#fstat').textContent = '⏳ ' + file.name;
-        if ($('#wsVaultStatus')) $('#wsVaultStatus').textContent = '⏳ جاري رفع وتحليل: ' + file.name;
+        if ($('#wsVaultStatus')) $('#wsVaultStatus').textContent = '⏳ جاري قراءة ورفع وتحليل: ' + file.name;
         const previewData = await extractClientFilePreview(file);
         if (targetWs && previewData) {
           appendProjectFileSnippet(targetWs.id, file.name, previewData);
@@ -3967,13 +4397,14 @@
           await api('/api/files', { method: 'POST', body: fd });
           toast(t('uploaded') + ': ' + file.name);
 
-          const previewSection = previewData ? `\n\nمقتطف من محتوى الملف:\n\`\`\`\n${previewData}\n\`\`\`` : '';
+          const catBadge = getFormatCategoryBadge(file.name);
+          const previewSection = previewData ? `\n\nبيانات وجداول مستخرجة من الملف (${catBadge}):\n\`\`\`\n${previewData}\n\`\`\`` : '';
           await send({
-            promptText: `تم رفع الملف "${file.name}". قم بتحليله بمرونة عالية مهما كان تنسيق الجدول أو المسميات، واستخرج أهم المؤشرات المالية والتجارية المتوفرة فيه ثم اعرض الحلول المقترحة.${previewSection}`,
-            displayText: `📎 تم رفع الملف: ${file.name}`,
+            promptText: `تم رفع الملف "${file.name}" (${catBadge}). قم بتحليله بمرونة عالية مهما كان تنسيق قاعدة البيانات أو الجدول أو المسميات، واستخرج أهم المؤشرات المالية والتجارية المتوفرة فيه ثم اعرض الحلول المقترحة.${previewSection}`,
+            displayText: `📎 تم رفع: ${file.name} (${catBadge})`,
             isFinancial: true,
             hasFile: true,
-            tier: activeWorkspace ? 'detailed' : (S.finTier || 'simple')
+            tier: S.finTier || 'simple'
           });
         } catch (e) {
           toast(e.message, 1);
@@ -4138,6 +4569,7 @@
     drawAmbient();
 
     /* ===== Boot ===== */
+    initDropzones();
     applyUI();
     setMode(S.mode);
     setState('idle');
