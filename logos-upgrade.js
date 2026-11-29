@@ -41,7 +41,14 @@ body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;
 #ut{position:fixed;z-index:100010;left:12px;right:12px;bottom:calc(90px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#1e293b;border:1px solid rgba(255,255,255,.15);font-weight:700}
 #ut button{margin-inline-start:auto;border:0;background:none;color:var(--acc);font:inherit;font-weight:800}
 .rcap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
-.rmore{align-self:flex-start}`;
+.rmore{align-self:flex-start}
+.bg-logos-stage,body.has-content .bg-logos-stage{opacity:.9!important;transform:none!important}
+body.has-content .bg-logos-stage{opacity:.3!important}
+.logos-emblem-wrap{width:210px;height:210px}
+.lambda-black-medallion{width:140px;height:140px;background:#000!important;border:3px solid #fff!important;box-shadow:0 0 44px rgba(255,255,255,.28)!important}
+.lambda-black-medallion svg{width:84px;height:84px}
+.logos-wordmark-bg{color:#fff!important;font-size:32px!important;letter-spacing:14px!important;padding-inline-start:14px;text-shadow:0 0 18px rgba(255,255,255,.35)}
+.logos-sub-bg{color:#e2e8f0!important;font-size:12.5px!important;font-weight:700}`;
   const stl = document.createElement('style');
   stl.textContent = css;
   document.head.append(stl);
@@ -231,6 +238,14 @@ body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;
     ['Revenue', 'الإيرادات', ''], ['Inventory', 'المخزون', ''], ['Budget', 'الميزانية', ''],
     ['Suppliers?', 'المورّدين', ''], ['Waste', 'الهدر', ''], ['Upsell(?:ing)?', 'البيع الإضافي', ''],
     ['Loyalty', 'برنامج الولاء', ''], ['Menu Engineering', 'تحسين قائمة الطعام', ''],
+    ['Database', 'قاعدة البيانات', ''], ['Report', 'التقرير', ''], ['Analysis', 'التحليل', ''], ['Template', 'النموذج', ''],
+    ['Customers?', 'الزبائن', ''], ['Sales', 'المبيعات', ''], ['Costs?', 'التكلفة', ''], ['Profitability', 'الربحية', 'كم تربح مقابل ما تصرف'],
+    ['Profit', 'الربح', ''], ['Loss', 'الخسارة', ''], ['Strategy', 'الخطة', ''], ['Risks?', 'الخطر', ''], ['Stock', 'المخزون', ''],
+    ['Targets?', 'الهدف', ''], ['Growth', 'النمو', ''], ['Forecast', 'التوقعات', ''], ['Audit', 'المراجعة', ''], ['Tax(?:es)?', 'الضريبة', ''],
+    ['Salar(?:y|ies)', 'الرواتب', ''], ['Rent', 'الإيجار', ''], ['Cashier', 'الكاشير', ''], ['Delivery', 'التوصيل', ''], ['Online', 'عبر الإنترنت', ''],
+    ['Apps?', 'التطبيق', ''], ['Software', 'البرنامج', ''], ['System', 'النظام', ''], ['Data', 'البيانات', ''], ['Team', 'الفريق', ''],
+    ['Staff', 'الموظفين', ''], ['Menu', 'قائمة الطعام', ''], ['Liquidity', 'السيولة', 'قدرتك على دفع ما عليك فوراً'],
+    ['ERP', 'برنامج إدارة العمل', 'برنامج واحد ينظّم المبيعات والمخزن والحسابات'],
     ['IQD', 'دينار', ''], ['USD', 'دولار', '']
   ];
   function arabize(t) {
@@ -245,19 +260,27 @@ body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;
     });
     return o;
   }
+  function scrub(t) {
+    if (!/[\u0600-\u06FF]/.test(String(t || ''))) return String(t || '');
+    const keep = [];
+    let o = String(t || '').replace(/```[\s\S]*?```|<[^>]+>|https?:\/\/\S+|[\w\-]+\.(?:xlsx?|csv|pdf|docx?|json|sql|sqlite|db|xml|txt|zip)\b/gi, m => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002'; });
+    o = o.replace(/(^|[^\w.@\/\-])([A-Za-z][A-Za-z'’\-]*)(?![\w@\/])/g, '$1');
+    o = o.replace(/\(\s*\)|（\s*）/g, '').replace(/[ \t]{2,}/g, ' ');
+    return o.replace(/\u0001(\d+)\u0002/g, (m, i) => keep[+i]);
+  }
   const _sc = stripCrypticAndEnglishThinking;
   window.stripCrypticAndEnglishThinking = function (s, pe) {
     let x = String(s || '').replace(/\[FILE:[^\]\n]*\|[^\]\n]*\]/g, ''); // يخفي سطر الملف الداخلي الذي ظهر في الرد
     x = _sc(x, pe);
-    return pe ? x : arabize(x);
+    return pe ? x : scrub(arabize(x));
   };
   const _nz = normalizeArText;
-  window.normalizeArText = s => _nz(arabize(s));
+  window.normalizeArText = s => _nz(scrub(arabize(s)));
   const _fq = filterSmartClarifyingQuestions;
-  window.filterSmartClarifyingQuestions = (r, w) => _fq(r, w).map(arabize);
+  window.filterSmartClarifyingQuestions = (r, w) => _fq(r, w).map(q => scrub(arabize(q)));
 
-  const AR = '\n[قواعد اللغة: اكتب بعربية خالصة وبسيطة جداً. ممنوع أي مصطلح أو اختصار إنجليزي (مثل COGS وROI وKPI وCRM وPOS). بدّله بكلمة عربية، وإن احتجت مصطلحاً فاشرحه بين قوسين بجملة قصيرة يفهمها طفل. لا تذكر رموزاً داخلية مثل QW-1 أو SM-1 أو أسماء ملفات مخزنة.]';
-  const CH = '\n[الرسم: أضف رسماً بيانياً بسيطاً واحداً فقط من أرقام حقيقية في الملف بهذه الصيغة حرفياً:\n```chart\n{"type":"bar","title":"عنوان قصير","labels":["أ","ب"],"values":[10,20]}\n```\nويمكن استعمال "type":"pie" للنسب.]';
+  const AR = '\n[عربية بسيطة فقط، بلا أي كلمة إنجليزية. اشرح أي مصطلح صعب بين قوسين بجملة يفهمها طفل.]';
+  const CH = '\n[أضف رسماً واحداً بهذه الصيغة: ```chart\n{\"type\":\"bar\",\"title\":\"عنوان\",\"labels\":[\"أ\",\"ب\"],\"values\":[1,2]}\n```]';
   const _bp = buildPromptWithStyle;
   window.buildPromptWithStyle = function (r, tier, fin, sol, pm, lk) {
     const p = _bp(r, tier, fin, sol, pm, lk);
@@ -266,7 +289,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;
   };
 
   /* التقرير الأولي بعد رفع الملف: قصير + نظرة عامة + حلول عامة + رسم */
-  const OV = 'اكتب نظرة عامة مختصرة جداً (أقل من 120 كلمة): ### نظرة عامة (جملتان) ثم ### أهم الأرقام مع رسم بياني بسيط ثم ### حلول عامة (3 نقاط قصيرة). بدون جداول طويلة.';
+  const OV = 'اكتب نظرة عامة قصيرة (أقل من 100 كلمة): نظرة عامة، أهم الأرقام مع رسم، و3 حلول عامة.';
   const _sd = send;
   window.send = function (o) {
     if (o && o.promptText && o.promptText.startsWith('تم رفع الملف')) {
@@ -407,12 +430,22 @@ body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;
 .rp .bd td{padding:7px 9px;border-bottom:1px solid #e2e8f0}.rp .bd tr:nth-child(even) td{background:#f8fafc}
 .rp .bd blockquote{margin:10px 0;padding:8px 14px;background:#fffbeb;border-inline-start:4px solid #F59E0B;border-radius:8px}
 .rp .rp-chart{background:#fbfdff}
+.rp .kp{display:flex;gap:10px;padding:12px 28px 0}
+.rp .kp div{flex:1;border:1px solid #dbe7f0;border-top:3px solid #38BDF8;border-radius:12px;padding:8px 12px;background:#f8fbfd}
+.rp .kp b{display:block;font-size:19px;color:#0b2a44}.rp .kp small{color:#64748b;font-size:11.5px}
 .rp .ft{margin:14px 28px 0;padding-top:8px;border-top:2px solid #e2e8f0;font-size:11.5px;color:#64748b;display:flex;justify-content:space-between}`;
 
+  function kpi(el) {
+    const s = specsOf(el)[0];
+    if (!s) return '';
+    const V = (s.values || []).map(Number);
+    return '<div class="kp">' + V.slice(0, 3).map((v, i) => `<div><small>${esc((s.labels || [])[i] || '')}</small><b>${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}</b></div>`).join('') + '</div>';
+  }
+  const refNo = () => 'LG-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(Date.now()).slice(-4);
   function docHTML(el) {
     const m = meta();
     return `<style>${DCSS}</style><div class="rp"><div class="hd"><div class="lg">${LOGO}</div><div><div class="wm">LOGOS</div><div class="sb">منظومة R.A.M.I لذكاء الأعمال والمالية</div></div><div class="dt">${today()}</div></div><div class="bar"></div>
-<div class="tt"><h1>${TITLE}</h1><div class="ch"><span>${esc(m.name)}</span>${m.sector ? `<span>${esc(m.sector)}</span>` : ''}${m.loc ? `<span>${esc(m.loc)}</span>` : ''}${m.cur ? `<span>${esc(m.cur)}</span>` : ''}</div></div>
+<div class="tt"><h1>${TITLE}</h1><div class="ch"><span>${esc(m.name)}</span>${m.sector ? `<span>${esc(m.sector)}</span>` : ''}${m.loc ? `<span>${esc(m.loc)}</span>` : ''}${m.cur ? `<span>${esc(m.cur)}</span>` : ''}<span>رقم التقرير: ${refNo()}</span></div></div>${kpi(el)}
 <div class="tip">كيف تقرأ التقرير: الشريط الأطول يعني رقماً أكبر، والأحمر يعني خسارة أو نقصاً، والدائرة تُظهر حصة كل جزء من المجموع.</div>
 <div class="bd">${el.innerHTML}</div><div class="ft"><span>أُعدّ بواسطة LOGOS — R.A.M.I</span><span>${esc(m.name)}</span></div></div>`;
   }
@@ -484,6 +517,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;
     return new Blob(['\ufeff', html], { type: 'application/msword' });
   }
 
+  window.__lg = { docHTML, meta, specsOf, esc, today };
   window.generateFileBlobForFormat = async function (el, format, base) {
     const nm = (meta().name || 'LOGOS').replace(/[^\w\u0600-\u06FF-]+/g, '_');
     const fb = `${nm}_${base || 'Report'}_${new Date().toISOString().slice(0, 10)}`;
@@ -495,4 +529,218 @@ body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;
     } catch (e) { console.error(e); }
     return out(new Blob([el.innerText], { type: 'text/plain;charset=utf-8' }), 'txt', 'pdf', 'TEXT');
   };
+})();
+
+/* ===== سجل المحادثات + رفع بلا تحليل لحظي + معالجة خطأ 502 + حذف الإنجليزية ===== */
+(function () {
+  L.ar.uploaded = 'تم الرفع بنجاح';
+  L.en.uploaded = 'Uploaded';
+
+  /* التحليل عند الرفع صار خياراً (متوقف افتراضياً) */
+  const chk = $('#autoAnalyzeChk');
+  if (chk) { chk.checked = !!S.autoAn; chk.addEventListener('change', () => { S.autoAn = chk.checked; save(); }); }
+  const nm = $('#nbMenu'), om = nm.onclick;
+  nm.onclick = () => {
+    om();
+    const shb = document.querySelector('.shb');
+    const b = document.createElement('button');
+    b.className = 'shr';
+    const set = () => { b.innerHTML = '<span class="sp">تحليل الملف فور رفعه: ' + (chk && chk.checked ? 'مفعّل' : 'متوقف') + '</span>'; };
+    set();
+    b.onclick = () => { if (chk) { chk.checked = !chk.checked; S.autoAn = chk.checked; save(); set(); } };
+    shb.insertBefore(b, shb.querySelector('.shh'));
+  };
+
+  /* سجل المحادثات (المحادثات العامة تُحفظ في الجهاز) */
+  const KEY = 'logos_chats';
+  let cur = null;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+  const put = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 40))); } catch {} };
+  function saveChat() {
+    if (activeWorkspace || !H.length) return;
+    if (!cur) cur = 'c' + Date.now();
+    const first = (H.find(m => m.role === 'user') || {}).content || 'محادثة';
+    const c = { id: cur, title: String(first).replace(/\s+/g, ' ').slice(0, 40), t: Date.now(), msgs: H.slice(-40).map(m => ({ role: m.role, content: String(m.content || '').slice(0, 6000) })) };
+    put([c, ...load().filter(x => x.id !== cur)]);
+  }
+  function restore(c) {
+    if (activeWorkspace) exitWorkspace();
+    H = [];
+    msgs.innerHTML = '';
+    c.msgs.forEach(m => { addMsg(m.role === 'user' ? 'user' : 'ai', m.content); H.push({ role: m.role, content: m.content }); });
+    cur = c.id;
+    setState('idle');
+    scr();
+  }
+  ['exitWorkspace', 'openWorkspace'].forEach(n => { const f = window[n]; window[n] = function () { cur = null; return f.apply(this, arguments); }; });
+  const nn = $('#nbNew'), on = nn.onclick;
+  nn.onclick = () => { cur = null; on(); };
+  const nt = $('#nbTitle'), ot = nt.onclick;
+  const SV = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+  nt.onclick = () => {
+    ot();
+    const shb = document.querySelector('.shb'), list = load().slice(0, 12);
+    const hd = [...shb.querySelectorAll('.shh')].find(x => x.textContent === 'المشاريع');
+    if (!list.length || !hd) return;
+    const h = document.createElement('div');
+    h.className = 'shh';
+    h.textContent = 'سجل المحادثات';
+    shb.insertBefore(h, hd);
+    list.forEach(c => {
+      const w = document.createElement('div');
+      w.style.cssText = 'display:flex;align-items:center';
+      const b = document.createElement('button');
+      b.className = 'shr';
+      b.style.flex = '1';
+      b.innerHTML = SV('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') + '<span class="sp"></span>';
+      b.querySelector('.sp').textContent = c.title;
+      if (c.id === cur) b.classList.add('cur');
+      b.onclick = () => { document.querySelector('.sh').classList.remove('on'); restore(c); };
+      const d = document.createElement('button');
+      d.className = 'shd';
+      d.setAttribute('aria-label', 'حذف المحادثة');
+      d.innerHTML = SV('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>');
+      d.onclick = () => { put(load().filter(x => x.id !== c.id)); if (cur === c.id) cur = null; w.remove(); };
+      w.append(b, d);
+      shb.insertBefore(w, hd);
+    });
+  };
+
+  const SHORT = 'اكتب نظرة عامة قصيرة (أقل من 100 كلمة): نظرة عامة، أهم الأرقام مع رسم، و3 حلول عامة.';
+  const _s = send;
+  window.send = async function (o) {
+    const pt = o && o.promptText;
+    if (pt && pt.startsWith('تم رفع الملف') && !(chk && chk.checked)) return; // رفع فقط بلا تحليل
+    if (pt && pt.startsWith('قم بتحليل ملف')) o = { ...o, tier: 'concise', promptText: pt.replace('واستخرج أهم المؤشرات والحلول.', SHORT) };
+    const r = await _s(o);
+    saveChat();
+    return r;
+  };
+
+  /* خطأ 502: إعادة المحاولة تلقائياً، ثم بطلب أخف، ثم رسالة واضحة */
+  const _api = api;
+  window.api = async function (p, o) {
+    const chat = String(p).startsWith('/api/chat');
+    let err;
+    for (let i = 0; i < 3; i++) {
+      try {
+        let oo = o;
+        if (i === 2 && chat && o && typeof o.body === 'string') {
+          try {
+            const b = JSON.parse(o.body);
+            const lean = x => String(x || '').split('\n[')[0].slice(0, 2500);
+            b.message = lean(b.message);
+            b.prompt = lean(b.prompt);
+            b.history = (b.history || []).slice(-2).map(m => ({ ...m, content: String(m.content || '').slice(0, 800) }));
+            oo = { ...o, body: JSON.stringify(b) };
+          } catch {}
+        }
+        return await _api(p, oo);
+      } catch (e) {
+        err = e;
+        if (e.name === 'AbortError' || !chat || !/^50[234]/.test(e.message)) throw e;
+        await new Promise(r => setTimeout(r, 1500));
+      }
+    }
+    throw new Error('الخادم مشغول أو متوقف مؤقتاً (رمز ' + err.message.slice(0, 3) + '). انتظر دقيقة ثم أعد المحاولة.');
+  };
+})();
+
+/* ===== صيغ إضافية للتقارير: صفحة HTML وعرض PowerPoint، وكلها بشعار لامبدا ===== */
+(function () {
+  const _g = window.generateFileBlobForFormat, g = window.__lg;
+  const mk = (b, ext, fmt, label, base) => {
+    const nm = (g.meta().name || 'LOGOS').replace(/[^\w\u0600-\u06FF-]+/g, '_');
+    return { filename: `${nm}_${base || 'Report'}_${new Date().toISOString().slice(0, 10)}.${ext}`, url: URL.createObjectURL(b), size: b.size, format: fmt, label };
+  };
+  const loadPptx = () => window.PptxGenJS ? Promise.resolve() : new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js';
+    s.onload = ok; s.onerror = no;
+    document.head.append(s);
+  });
+
+  async function makePptx(el) {
+    await loadPptx();
+    const m = g.meta(), p = new PptxGenJS();
+    p.layout = 'LAYOUT_WIDE';
+    p.rtlMode = true;
+    const band = (s, t) => {
+      s.addShape(p.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.95, fill: { color: '000000' } });
+      s.addShape(p.ShapeType.rect, { x: 0, y: 0.95, w: '100%', h: 0.06, fill: { color: '38BDF8' } });
+      s.addText('Λ', { x: 12.2, y: 0.12, w: 0.7, h: 0.7, fontSize: 30, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', line: { color: 'FFFFFF', width: 1.5 } });
+      s.addText('LOGOS', { x: 9.6, y: 0.12, w: 2.5, h: 0.7, fontSize: 18, bold: true, color: 'FFFFFF', charSpacing: 6, align: 'right' });
+      s.addText(t, { x: 0.5, y: 0.15, w: 8.8, h: 0.65, fontSize: 20, bold: true, color: '7DD3FC', align: 'right', rtlMode: true });
+    };
+    const c0 = p.addSlide();
+    c0.background = { color: '000000' };
+    c0.addText('Λ', { x: 5.9, y: 0.7, w: 1.5, h: 1.5, fontSize: 64, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', line: { color: 'FFFFFF', width: 2.5 } });
+    c0.addText('LOGOS', { x: 3, y: 2.4, w: 7.3, h: 0.7, fontSize: 30, bold: true, color: 'FFFFFF', charSpacing: 12, align: 'center' });
+    c0.addText('تقرير حالة المؤسسة التجارية', { x: 1.5, y: 3.4, w: 10.3, h: 0.9, fontSize: 32, bold: true, color: '7DD3FC', align: 'center', rtlMode: true });
+    c0.addText([m.name, m.sector, m.loc, m.cur].filter(Boolean).join('  •  '), { x: 1.5, y: 4.5, w: 10.3, h: 0.6, fontSize: 18, color: 'E2E8F0', align: 'center', rtlMode: true });
+    c0.addText(g.today(), { x: 1.5, y: 5.2, w: 10.3, h: 0.5, fontSize: 14, color: '94A3B8', align: 'center', rtlMode: true });
+
+    g.specsOf(el).forEach(c => {
+      const s = p.addSlide();
+      band(s, c.title || 'رسم بياني');
+      const pie = c.type === 'pie' || c.type === 'donut';
+      s.addChart(pie ? p.charts.DOUGHNUT : p.charts.BAR, [{ name: c.title || '', labels: (c.labels || []).map(String), values: (c.values || []).map(Number) }], {
+        x: 0.7, y: 1.3, w: 11.9, h: 5.6, barDir: 'bar', showValue: !pie, showPercent: pie, showLegend: pie, legendPos: 'r',
+        chartColors: ['38BDF8', '10B981', 'F59E0B', 'A78BFA', 'F472B6', 'FB7185'], catAxisLabelFontSize: 14, valAxisLabelFontSize: 12, dataLabelFontSize: 13
+      });
+    });
+
+    const tb = el.querySelector('table');
+    if (tb) {
+      const s = p.addSlide();
+      band(s, 'الجدول');
+      const rows = [...tb.querySelectorAll('tr')].slice(0, 10).map((r, i) => [...r.children].map(c => ({ text: c.textContent.trim(), options: { bold: i === 0, color: i === 0 ? 'FFFFFF' : '0F172A', fill: { color: i === 0 ? '0B2A44' : (i % 2 ? 'FFFFFF' : 'F1F7FB') }, align: 'right', rtlMode: true, fontSize: 13 } })));
+      s.addTable(rows, { x: 0.6, y: 1.3, w: 12.1, border: { type: 'solid', color: 'D5E1EA', pt: 0.75 } });
+    }
+
+    const secs = [];
+    let cur = null;
+    el.querySelectorAll('h1,h2,h3,p,li').forEach(n => {
+      if (n.closest('table,[data-spec]')) return;
+      const t = n.textContent.trim();
+      if (!t) return;
+      if (/^H/.test(n.tagName)) { cur = { t, items: [] }; secs.push(cur); }
+      else { if (!cur) { cur = { t: 'ملخص', items: [] }; secs.push(cur); } cur.items.push(t.slice(0, 220)); }
+    });
+    secs.filter(x => x.items.length).slice(0, 5).forEach(x => {
+      const s = p.addSlide();
+      band(s, x.t.slice(0, 60));
+      s.addText(x.items.slice(0, 7).map(t => ({ text: t, options: { bullet: true, breakLine: true } })), { x: 0.7, y: 1.3, w: 11.9, h: 5.6, fontSize: 17, color: '0F172A', align: 'right', rtlMode: true, valign: 'top', paraSpaceAfter: 8 });
+    });
+    return await p.write({ outputType: 'blob' });
+  }
+
+  window.generateFileBlobForFormat = async function (el, format, base) {
+    try {
+      if (format === 'html') {
+        const extra = '<style>body{margin:0;background:#e9eef3}.rp{width:100%!important;max-width:820px;margin:0 auto;box-shadow:0 0 30px rgba(0,0,0,.12)}@media print{body{background:#fff}.rp{box-shadow:none}}</style>';
+        const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تقرير LOGOS</title>${extra}</head><body>${g.docHTML(el)}</body></html>`;
+        return mk(new Blob([html], { type: 'text/html;charset=utf-8' }), 'html', 'html', 'HTML', base);
+      }
+      if (format === 'pptx') return mk(await makePptx(el), 'pptx', 'pptx', 'POWERPOINT', base);
+    } catch (e) { console.error(e); toast('تعذّر إنشاء هذه الصيغة، جرّب PDF', 1); }
+    return _g(el, format, base);
+  };
+
+  /* أزرار الصيغتين الإضافيتين بجانب PDF / Excel / Word */
+  const add = s => {
+    if (s.dataset.x) return;
+    s.dataset.x = 1;
+    [['html', '🌐 صفحة'], ['pptx', '📽️ عرض']].forEach(([k, l]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'exp-btn';
+      b.textContent = l;
+      b.onclick = () => { const c = (s.closest('.bub,.panel-card') || document).querySelector('.md-rich'); if (c) exportElementContent(c, k, 'Report'); };
+      s.append(b);
+    });
+  };
+  const scan = () => document.querySelectorAll('.export-strip').forEach(add);
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  scan();
 })();
