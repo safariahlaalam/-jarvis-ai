@@ -1,4 +1,4 @@
-"""Application configuration and secret handling."""
+"""Application configuration and secret handling for R.A.M.I / Jarvis."""
 from functools import lru_cache
 import os
 from pydantic import Field, field_validator
@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     )
 
     service_name: str = "jervis-backend"
-    service_version: str = "1.0.0"
+    service_version: str = "2.0.0-rami"
     app_env: str = "development"
     enable_docs: bool | None = None
     log_level: str = "INFO"
@@ -23,20 +23,43 @@ class Settings(BaseSettings):
     service_token: str | None = Field(default=None, repr=False)
     database_url: str | None = Field(default=None, repr=False)
 
+    # AI Multi-Provider Keys (Groq, Google AI Studio, OpenRouter)
+    groq_api_key: str | None = Field(default=None, repr=False)
+    ai_api_key: str | None = Field(default=None, repr=False)
+    gemini_api_key: str | None = Field(default=None, repr=False)
+    openrouter_api_key: str | None = Field(default=None, repr=False)
+    tavily_api_key: str | None = Field(default=None, repr=False)
+
+    # Cloudflare R2 (Active Workspace Memory)
     r2_account_id: str | None = None
     r2_access_key_id: str | None = Field(default=None, repr=False)
     r2_secret_access_key: str | None = Field(default=None, repr=False)
     r2_bucket_name: str | None = None
     r2_endpoint_url: str | None = None
 
+    # Backblaze B2 (Cold Archive & Original Client Documents)
+    b2_key_id: str | None = Field(default=None, repr=False)
+    b2_application_key: str | None = Field(default=None, repr=False)
+    b2_bucket_name: str | None = None
+    b2_endpoint_url: str | None = None
+
     @field_validator(
         "service_token",
         "database_url",
+        "groq_api_key",
+        "ai_api_key",
+        "gemini_api_key",
+        "openrouter_api_key",
+        "tavily_api_key",
         "r2_account_id",
         "r2_access_key_id",
         "r2_secret_access_key",
         "r2_bucket_name",
         "r2_endpoint_url",
+        "b2_key_id",
+        "b2_application_key",
+        "b2_bucket_name",
+        "b2_endpoint_url",
         mode="before",
     )
     @classmethod
@@ -83,6 +106,15 @@ class Settings(BaseSettings):
             and self.r2_access_key_id
             and self.r2_secret_access_key
             and self.r2_bucket_name
+        )
+
+    @property
+    def b2_configured(self) -> bool:
+        return bool(
+            self.b2_endpoint_url
+            and self.b2_key_id
+            and self.b2_application_key
+            and self.b2_bucket_name
         )
 
 
