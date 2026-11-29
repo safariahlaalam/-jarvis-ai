@@ -372,7 +372,7 @@
       to { opacity: 1; box-shadow: 0 0 14px var(--acc); }
     }
 
-    /* Active Company Workspace Banner & Collapsible Bar */
+    /* Active Company Workspace Banner (Swipe Left/Right to Hide/Show) */
     .ws-workspace-bar {
       display: flex;
       flex-direction: column;
@@ -381,17 +381,11 @@
       border-radius: 16px;
       border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(13, 18, 29, 0.92));
-      transition: all 0.25s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
-    .ws-workspace-bar.collapsed {
-      padding: 6px 12px;
-      gap: 0;
-    }
-
-    .ws-workspace-bar.collapsed .ws-collapsible-body,
-    .ws-workspace-bar.collapsed .ws-meta-pill,
-    .ws-workspace-bar.collapsed .ws-extra-actions {
+    .ws-workspace-bar.swipe-hidden,
+    .gen-advisor-strip.swipe-hidden {
       display: none !important;
     }
 
@@ -608,7 +602,7 @@
       color: #fff;
     }
 
-    /* Main Chat Dock & Full-Screen Reading Mode */
+    /* Main Chat Dock & True Full-Screen Chat Mode */
     .dock {
       max-width: 980px;
       width: 100%;
@@ -622,15 +616,25 @@
       gap: 10px;
     }
 
+    /* When Fullscreen Chat is active: hide all outer chrome so chat covers 100% of viewport */
+    body.chat-fullscreen-active .top,
+    body.chat-fullscreen-active .bg-logos-stage,
+    body.chat-fullscreen-active .gen-advisor-strip,
+    body.chat-fullscreen-active .pre-tier-strip,
+    body.chat-fullscreen-active .controls-row {
+      display: none !important;
+    }
+
     .dock.fullscreen-chat {
-      position: fixed;
-      inset: 0;
-      z-index: 9998;
-      width: 100vw;
-      height: 100dvh;
-      max-width: 100%;
-      background: #05070C;
-      padding: calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 99995 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-width: 100vw !important;
+      background: #05070C !important;
+      margin: 0 !important;
+      padding: calc(8px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)) !important;
     }
 
     .dock.fullscreen-chat #msgs {
@@ -638,19 +642,49 @@
       line-height: 1.85;
     }
 
-    .fs-chat-bar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 14px;
-      border-radius: 14px;
-      background: rgba(13, 18, 29, 0.96);
-      border: 1px solid var(--acc);
+    /* Chat Viewport Wrapper with In-Chat Fullscreen Button */
+    .chat-viewport-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
     }
 
-    .dock.fullscreen-chat .fs-chat-bar {
-      display: flex;
+    .in-chat-fs-btn {
+      position: absolute;
+      top: 8px;
+      inset-inline-end: 8px;
+      z-index: 15;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent);
+      background: rgba(11, 16, 28, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--acc);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    .in-chat-fs-btn:hover {
+      border-color: var(--acc);
+      background: color-mix(in srgb, var(--acc) 20%, rgba(11, 16, 28, 0.95));
+      color: #ffffff;
+    }
+
+    .dock.fullscreen-chat .in-chat-fs-btn {
+      border-color: var(--danger);
+      color: #fca5a5;
+      background: rgba(24, 12, 18, 0.92);
     }
 
     #msgs {
@@ -661,7 +695,7 @@
       flex-direction: column;
       gap: 14px;
       scrollbar-width: thin;
-      padding: 8px 2px 6px;
+      padding: 44px 2px 6px;
     }
 
     .m {
@@ -685,7 +719,8 @@
       padding: 15px 19px;
       font-size: 15.5px;
       line-height: 1.75;
-      word-break: break-word;
+      word-break: normal;
+      overflow-wrap: break-word;
       border-radius: 20px;
       width: fit-content;
       max-width: 100%;
@@ -743,7 +778,7 @@
       animation: pl 0.9s infinite alternate;
     }
 
-    /* World-Class Typography & Clean Tables */
+    /* World-Class Typography & Horizontal Scrollable Tables (No Vertical Letter Breaking) */
     .md-rich h1, .md-rich h2, .md-rich h3,
     .ai .bub h1, .ai .bub h2, .ai .bub h3 {
       color: var(--acc);
@@ -792,42 +827,65 @@
       border-radius: 10px;
     }
 
-    .md-rich table, .ai .bub table {
+    .table-scroll-wrap {
       width: 100%;
-      border-collapse: collapse;
-      margin: 14px 0;
-      background: rgba(8, 12, 22, 0.88);
-      border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      display: block;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 14px 0;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: rgba(8, 12, 22, 0.92);
+    }
+
+    .md-rich table, .ai .bub table {
+      display: table !important;
+      width: max-content !important;
+      min-width: 100% !important;
+      border-collapse: collapse !important;
+      margin: 0 !important;
+      background: transparent;
       font-size: 14.5px;
+      word-break: normal !important;
+      overflow-wrap: normal !important;
+      hyphens: none !important;
     }
 
     .md-rich th, .ai .bub th {
       background: rgba(56, 189, 248, 0.16);
       color: var(--acc);
       font-weight: 800;
-      padding: 10px 13px;
+      padding: 11px 15px;
       text-align: start;
-      white-space: nowrap;
+      white-space: nowrap !important;
+      word-break: normal !important;
     }
 
     .md-rich td, .ai .bub td {
-      padding: 10px 13px;
+      padding: 11px 15px;
       border-top: 1px solid var(--line);
       vertical-align: top;
+      min-width: 135px;
+      max-width: 290px;
+      white-space: normal !important;
+      word-break: normal !important;
+      overflow-wrap: break-word !important;
+      line-height: 1.65;
+    }
+
+    .md-rich th:first-child, .md-rich td:first-child,
+    .ai .bub th:first-child, .ai .bub td:first-child {
+      min-width: 54px;
     }
 
     .md-rich tr:nth-child(even) td,
     .ai .bub tr:nth-child(even) td {
-      background: rgba(255, 255, 255, 0.02);
+      background: rgba(255, 255, 255, 0.025);
     }
 
-    /* 3 Financial Answer Style Tiers Bar + Solutions CTA */
+    /* Modern Luxury Financial Answer Style Cards & Icons */
     .fin-tier-bar {
       display: flex;
-      gap: 7px;
+      gap: 8px;
       flex-wrap: wrap;
       margin-bottom: 12px;
       padding-bottom: 10px;
@@ -835,10 +893,10 @@
     }
 
     .tier-btn {
-      padding: 6px 12px;
-      border-radius: 999px;
+      padding: 6px 13px 6px 8px;
+      border-radius: 14px;
       border: 1px solid var(--line-strong);
-      background: rgba(255, 255, 255, 0.05);
+      background: linear-gradient(145deg, rgba(20, 28, 45, 0.85), rgba(10, 14, 24, 0.92));
       color: #cbd5e1;
       font: inherit;
       font-size: 12.5px;
@@ -846,31 +904,198 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      transition: 0.2s;
+      gap: 8px;
+      white-space: nowrap;
+      transition: all 0.25s cubic-bezier(.25, .8, .25, 1);
+    }
+
+    [dir="rtl"] .tier-btn {
+      padding: 6px 8px 6px 13px;
+    }
+
+    .tier-ico-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+
+    .tier-ico-badge svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .tier-btn[data-tier="simple"] .tier-ico-badge {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+    }
+
+    .tier-btn[data-tier="detailed"] .tier-ico-badge {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+    }
+
+    .tier-btn[data-tier="concise"] .tier-ico-badge {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
     }
 
     .tier-btn:hover {
       border-color: var(--acc);
       color: #fff;
+      transform: translateY(-1px);
     }
 
     .tier-btn.active[data-tier="simple"] {
-      background: rgba(16, 185, 129, 0.2);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(6, 78, 59, 0.35));
       border-color: var(--emerald);
-      color: #6ee7b7;
+      color: #ecfdf5;
+      box-shadow: 0 0 18px -4px rgba(16, 185, 129, 0.55);
+    }
+    .tier-btn.active[data-tier="simple"] .tier-ico-badge {
+      background: var(--emerald);
+      color: #04130d;
+      border-color: #6ee7b7;
     }
 
     .tier-btn.active[data-tier="detailed"] {
-      background: rgba(56, 189, 248, 0.22);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(12, 74, 110, 0.35));
       border-color: var(--acc);
-      color: #7dd3fc;
+      color: #f0f9ff;
+      box-shadow: 0 0 18px -4px rgba(56, 189, 248, 0.55);
+    }
+    .tier-btn.active[data-tier="detailed"] .tier-ico-badge {
+      background: var(--acc);
+      color: #05131f;
+      border-color: #bae6fd;
     }
 
     .tier-btn.active[data-tier="concise"] {
-      background: rgba(167, 139, 250, 0.22);
-      border-color: var(--violet);
-      color: #ddd6fe;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(120, 53, 15, 0.35));
+      border-color: var(--gold);
+      color: #fffbeb;
+      box-shadow: 0 0 18px -4px rgba(245, 158, 11, 0.55);
+    }
+    .tier-btn.active[data-tier="concise"] .tier-ico-badge {
+      background: var(--gold);
+      color: #1c1002;
+      border-color: #fde68a;
+    }
+
+    /* Project Mode Exclusive File Deliverable Card */
+    .project-file-deliverable {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+      background: linear-gradient(145deg, rgba(16, 23, 39, 0.96), rgba(9, 13, 22, 0.98));
+      box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.7);
+    }
+
+    .pfd-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pfd-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .pfd-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .pfd-icon-box.fmt-pdf {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .pfd-icon-box.fmt-xlsx {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .pfd-icon-box.fmt-docx {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .pfd-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    .pfd-sub {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .pfd-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pfd-primary-dl {
+      min-height: 42px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--acc), #0284c7);
+      color: #04101a;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 4px 16px -3px color-mix(in srgb, var(--acc) 60%, transparent);
+    }
+
+    .pfd-primary-dl.fmt-xlsx {
+      background: linear-gradient(135deg, #34d399, #059669);
+      color: #03150e;
+    }
+
+    .pfd-primary-dl.fmt-pdf {
+      background: linear-gradient(135deg, #f87171, #dc2626);
+      color: #ffffff;
     }
 
     .solutions-action-wrap {
@@ -935,11 +1160,11 @@
       background: color-mix(in srgb, var(--acc) 16%, transparent);
     }
 
-    /* Fullscreen Single-Message Modal */
+    /* Fullscreen Single-Message / File Preview Modal */
     .fs-modal {
       position: fixed;
       inset: 0;
-      z-index: 9999;
+      z-index: 99999;
       background: #060911;
       display: none;
       flex-direction: column;
@@ -1181,10 +1406,11 @@
     .pre-tier-strip {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       overflow-x: auto;
       scrollbar-width: none;
       font-size: 12.5px;
+      padding-bottom: 2px;
     }
 
     /* Composer Input */
@@ -1470,7 +1696,7 @@
 
     .toast {
       position: fixed;
-      z-index: 10005;
+      z-index: 100005;
       left: 50%;
       transform: translateX(-50%);
       top: calc(16px + env(safe-area-inset-top));
@@ -1545,11 +1771,14 @@
 
   <div class="scrim" id="scrim" onclick="closeAll()"></div>
 
-  <!-- Fullscreen Single-Message Reader Overlay -->
+  <!-- Fullscreen Single-Message / File Preview Overlay -->
   <div class="fs-modal" id="fsSolutionsModal">
     <div class="fs-header">
       <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:22px;">📖</span>
+        <svg class="ico ico-lg" viewBox="0 0 24 24" style="color:var(--acc);">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
         <strong style="font-size:18px;color:var(--acc);" data-i="fsTitle"></strong>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1567,7 +1796,7 @@
     <div class="fs-body md-rich" id="fsSolutionsBody"></div>
   </div>
 
-  <div class="hud">
+  <div class="hud" id="hudRoot">
     <div class="top">
       <header>
         <div class="brand-pill">
@@ -1616,7 +1845,7 @@
       <div class="chips" id="chips"></div>
       <button id="warn" class="b g warn" hidden onclick="openModal()" data-i="openSet"></button>
 
-      <!-- Collapsible Active Company Workspace Header & 3 Sub-Tabs -->
+      <!-- Active Company Workspace Header (Swipe Left/Right to Hide/Show) -->
       <div class="ws-workspace-bar g" id="wsActiveBar" hidden>
         <div class="ws-bar-top">
           <div class="ws-bar-info">
@@ -1624,19 +1853,16 @@
             <span class="ws-meta-pill" id="wsActiveMeta"></span>
           </div>
           <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
-            <button type="button" id="wsCollapseBtn" class="b g" style="min-height:34px; padding:4px 11px; border-color:var(--acc); color:var(--acc); font-size:13px;" onclick="toggleProjectBarCollapse()">
-              إخفاء ▴
-            </button>
-            <button type="button" class="b g ws-extra-actions" style="min-height:36px; padding:5px 11px;" onclick="openD('dProj')">
+            <button type="button" class="b g" style="min-height:36px; padding:5px 11px;" onclick="openD('dProj')">
               📁 <span data-i="switchProj"></span>
             </button>
-            <button type="button" class="b g ws-extra-actions" style="min-height:36px; padding:5px 11px; border-color:var(--gold); color:var(--gold);" onclick="exitWorkspace()">
+            <button type="button" class="b g" style="min-height:36px; padding:5px 11px; border-color:var(--gold); color:var(--gold);" onclick="exitWorkspace()">
               <span data-i="exitWs"></span>
             </button>
           </div>
         </div>
 
-        <div class="ws-tabs ws-collapsible-body">
+        <div class="ws-tabs">
           <button class="ws-tab on" data-wstab="chat" onclick="setWsTab('chat')">
             <svg class="ico" viewBox="0 0 24 24">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -1719,20 +1945,7 @@
 
     <!-- MAIN CHAT DOCK (General Chat OR Active Company Advisor Chat) -->
     <div class="dock" id="chatDock">
-      <!-- Top Bar shown when Full-Screen Chat Mode is active -->
-      <div class="fs-chat-bar">
-        <strong id="fsChatTitle" style="color:var(--acc);font-size:15.5px;">المحادثة — وضع القراءة الكامل</strong>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" class="tts-pill" onclick="readLastMessage(this)">
-            🔊 <span data-i="readLastBtn"></span>
-          </button>
-          <button type="button" class="b g" style="min-height:36px;padding:4px 12px;border-color:var(--danger);color:#fca5a5;" onclick="toggleFullScreenChat(false)">
-            ✕ <span data-i="exitFsChat"></span>
-          </button>
-        </div>
-      </div>
-
-      <!-- General Chat Quick Advisor Strip (Visible in General Chat Mode) -->
+      <!-- General Chat Quick Advisor Strip (Swipe Left/Right to Hide/Show) -->
       <div class="gen-advisor-strip" id="generalAdvisorStrip">
         <div class="gen-strip-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1753,19 +1966,52 @@
         <div class="quick-prompts-row" id="quickPromptsRow"></div>
       </div>
 
-      <div id="msgs"></div>
+      <!-- Conversation Viewport with In-Chat Fullscreen Button -->
+      <div class="chat-viewport-wrap">
+        <button type="button" id="fsChatToggleBtn" class="in-chat-fs-btn" onclick="toggleFullScreenChat()">
+          <svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span data-i="fullscreenChatBtn"></span>
+        </button>
+        <div id="msgs"></div>
+      </div>
 
-      <!-- Optional Preferred Financial Style Selector -->
+      <!-- Modern Financial Style Selector Strip -->
       <div class="pre-tier-strip">
         <span class="mut" style="white-space:nowrap;" data-i="styleHint"></span>
         <button type="button" class="tier-btn active" data-tier="simple" onclick="setPreferredTier('simple')">
-          🟢 <span data-i="tierSimple"></span>
+          <span class="tier-ico-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"></path>
+            </svg>
+          </span>
+          <span data-i="tierSimple"></span>
         </button>
         <button type="button" class="tier-btn" data-tier="detailed" onclick="setPreferredTier('detailed')">
-          🔵 <span data-i="tierDetailed"></span>
+          <span class="tier-ico-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+              <line x1="8" y1="16" x2="8" y2="11"></line>
+              <line x1="12" y1="16" x2="12" y2="8"></line>
+              <line x1="16" y1="16" x2="16" y2="13"></line>
+            </svg>
+          </span>
+          <span data-i="tierDetailed"></span>
         </button>
         <button type="button" class="tier-btn" data-tier="concise" onclick="setPreferredTier('concise')">
-          🟣 <span data-i="tierConcise"></span>
+          <span class="tier-ico-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="12" y1="2" x2="12" y2="5"></line>
+              <line x1="12" y1="19" x2="12" y2="22"></line>
+            </svg>
+          </span>
+          <span data-i="tierConcise"></span>
         </button>
       </div>
 
@@ -1793,10 +2039,6 @@
               <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
             </svg>
             <span data-i="cloud"></span>
-          </button>
-
-          <button type="button" id="fsChatToggleBtn" class="b g" style="border-color:var(--acc);color:var(--acc);" onclick="toggleFullScreenChat()">
-            ⛶ <span data-i="fullscreenChatBtn"></span>
           </button>
         </div>
 
@@ -2038,6 +2280,12 @@
     const SEND_SVG = `<svg class="ico" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>`;
     const STOP_SVG = `<svg class="ico" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"></rect></svg>`;
 
+    const TIER_ICONS = {
+      simple: `<span class="tier-ico-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"></path></svg></span>`,
+      detailed: `<span class="tier-ico-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><line x1="8" y1="16" x2="8" y2="11"></line><line x1="12" y1="16" x2="12" y2="8"></line><line x1="16" y1="16" x2="16" y2="13"></line></svg></span>`,
+      concise: `<span class="tier-ico-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line></svg></span>`
+    };
+
     /* ===== Settings + i18n ===== */
     const defaultBase = location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')
       ? location.origin
@@ -2053,7 +2301,8 @@
       lang: 'ar',
       accent: '#38BDF8',
       finTier: 'simple',
-      wsBarCollapsed: false
+      projectBannerHidden: false,
+      genBannerHidden: false
     };
     let S = { ...D };
     try { S = { ...D, ...JSON.parse(localStorage.getItem('jv') || '{}') }; } catch {}
@@ -2107,7 +2356,7 @@
         listenSol: 'Listen to Reply',
         stopListenSol: 'Stop Reading',
         fullscreenBtn: 'Enlarge Reply',
-        fullscreenChatBtn: 'Fullscreen Chat',
+        fullscreenChatBtn: 'Fullscreen',
         exitFsChat: 'Exit Fullscreen',
         fsTitle: 'Full-Screen Reader',
         closeFs: 'Close',
@@ -2236,45 +2485,69 @@
       });
     }
 
-    /* ===== State & Navigation ===== */
+    /* ===== State, Swipe Banner Visibility & True Fullscreen Chat ===== */
     let st = 'idle', busy = false, ctl = null, rec = null;
-    let H = []; // General Chat History
+    let H = [];
     let ALL_PROJECTS = [];
-    let activeWorkspace = null; // null = General Chat Mode, object = Project Mode
-    let generalContextProject = null; // Selected project in General Chat for quick tips/questions
+    let activeWorkspace = null;
+    let generalContextProject = null;
     let wsOverviewData = null;
 
-    function applyProjectBarCollapseUI() {
-      const bar = $('#wsActiveBar');
-      const btn = $('#wsCollapseBtn');
-      if (!bar || !btn) return;
-      const collapsed = !!S.wsBarCollapsed;
-      bar.classList.toggle('collapsed', collapsed);
-      btn.textContent = collapsed ? 'إظهار ▾' : 'إخفاء ▴';
+    function applyBannerVisibilityUI() {
+      const wsBar = $('#wsActiveBar');
+      const genStrip = $('#generalAdvisorStrip');
+      if (wsBar) wsBar.classList.toggle('swipe-hidden', !!S.projectBannerHidden);
+      if (genStrip) genStrip.classList.toggle('swipe-hidden', !!S.genBannerHidden);
     }
 
-    function toggleProjectBarCollapse() {
-      S.wsBarCollapsed = !S.wsBarCollapsed;
+    function toggleTopProjectBannerOnSwipe() {
+      if (activeWorkspace) {
+        S.projectBannerHidden = !S.projectBannerHidden;
+      } else {
+        S.genBannerHidden = !S.genBannerHidden;
+      }
       save();
-      applyProjectBarCollapseUI();
+      applyBannerVisibilityUI();
     }
+
+    // Horizontal Swipe Left / Right Listener to Hide/Show Top Open Project Banner
+    (function bindHorizontalSwipeToggle() {
+      const root = $('#hudRoot');
+      if (!root) return;
+      let startX = 0, startY = 0, ignoreSwipe = false;
+
+      root.addEventListener('touchstart', e => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const t0 = e.touches[0];
+        startX = t0.clientX;
+        startY = t0.clientY;
+        // Ignore horizontal swipe if user is scrolling a wide table or horizontal strip
+        const scrollable = e.target.closest('.table-scroll-wrap, table, .chips, .ws-tabs, .quick-prompts-row, .tools, .pre-tier-strip, input, textarea, select');
+        ignoreSwipe = !!(scrollable && scrollable.scrollWidth > scrollable.clientWidth + 4);
+      }, { passive: true });
+
+      root.addEventListener('touchend', e => {
+        if (ignoreSwipe || !e.changedTouches || !e.changedTouches.length) return;
+        const t1 = e.changedTouches[0];
+        const dx = t1.clientX - startX;
+        const dy = t1.clientY - startY;
+        if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          toggleTopProjectBannerOnSwipe();
+        }
+      }, { passive: true });
+    })();
 
     function toggleFullScreenChat(forceState = null) {
       const dock = $('#chatDock');
       const btn = $('#fsChatToggleBtn');
-      const titleEl = $('#fsChatTitle');
       if (!dock) return;
       const next = forceState !== null ? forceState : !dock.classList.contains('fullscreen-chat');
       dock.classList.toggle('fullscreen-chat', next);
+      document.body.classList.toggle('chat-fullscreen-active', next);
       if (btn) {
         btn.innerHTML = next
-          ? `✕ <span>${t('exitFsChat')}</span>`
-          : `⛶ <span>${t('fullscreenChatBtn')}</span>`;
-      }
-      if (titleEl) {
-        titleEl.textContent = activeWorkspace
-          ? `📁 ${activeWorkspace.name} — وضع القراءة الكامل`
-          : 'المحادثة العامة — وضع القراءة الكامل';
+          ? `<svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg> <span>${t('exitFsChat')}</span>`
+          : `<svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg> <span>${t('fullscreenChatBtn')}</span>`;
       }
       scr();
     }
@@ -2316,7 +2589,7 @@
       renderChips();
       renderQuickPrompts();
       setPreferredTier(S.finTier || 'simple', false);
-      applyProjectBarCollapseUI();
+      applyBannerVisibilityUI();
       setState(st);
     }
 
@@ -2328,8 +2601,9 @@
 
     function setState(s) {
       st = s;
+      const isFs = $('#chatDock')?.classList.contains('fullscreen-chat');
       const hasContent = $('#msgs').children.length > 0 || activeWorkspace !== null;
-      document.body.className = s + (hasContent ? ' has-content' : '');
+      document.body.className = s + (hasContent ? ' has-content' : '') + (isFs ? ' chat-fullscreen-active' : '');
       $('#st').textContent = '● ' + t(s === 'idle' ? 'idle' : s);
       $('#warn').hidden = s !== 'error';
     }
@@ -2441,7 +2715,6 @@
     }
 
     function toggleReadAloud(text, btnEl = null) {
-      // If clicking the currently speaking button, stop reading immediately
       if (btnEl && activeTtsBtn === btnEl && (st === 'speak' || window.speechSynthesis?.speaking)) {
         stopSpeak();
         return;
@@ -2455,7 +2728,6 @@
         btnEl.innerHTML = `⏹ <span>${t('stopListenSol')}</span>`;
       }
       const id = sid;
-      // Call browser speechSynthesis synchronously inside user tap so iOS Safari never blocks it
       speakWithBrowserTTS(c, id, btnEl);
     }
 
@@ -2534,17 +2806,14 @@
       }
 
       const tierDirectives = {
-        simple: `[قواعد إلزامية لأسلوب "مبسطة للجميع" — يُمنع مخالفتها:
-1. اكتب بلغة عربية بسيطة جداً وواضحة يفهمها أي صاحب مشروع غير محاسب (كأنك تشرح لصاحب محل أو مطعم في جلسة ودية).
-2. يُمنع منعاً باتاً كتابة أي مصطلح أو اختصار إنجليزي أو محاسبي معقد (ممنوع: COGS, OPEX, EBITDA, ROI, KPI, Gross Margin, Liquidity).
-3. استبدل كل مصطلح محاسبي بكلمات يومية مفهومة:
-   - بدل "الإيرادات" اكتب: "مجموع الفلوس اللي دخلت من المبيعات".
-   - بدل "تكلفة البضاعة المباعة" اكتب: "كلفة شراء البضاعة والمواد الأولية".
-   - بدل "المصاريف التشغيلية" اكتب: "مصاريف الشغل اليومية (إيجار، رواتب، كهرباء، نقل)".
-   - بدل "صافي الربح" اكتب: "الربح الصافي اللي يبقى بيدك بعد كل المصاريف".
-   - بدل "نقطة التعادل" اكتب: "المبلغ اللي لازم تبيعه حتى تغطي مصاريفك بدون خسارة".
-4. ابدأ الإجابة دائماً بفقرة قصيرة بعنوان "الخلاصة بـ 3 أسطر" تجيب عن: هل المشروع يربح أم يخسر؟ أين تذهب الفلوس؟ وما أهم خطوة تسويها هالأسبوع؟
-5. اجعل كل نقطة قصيرة ومباشرة (سطر إلى سطرين فقط) مع أرقام واضحة بدون تعقيد.]`,
+        simple: `[قواعد صارمة لأسلوب "مبسطة للجميع" — يجب الالتزام بها حرفياً:
+1. الطول الأقصى: 4 إلى 6 أسطر قصيرة فقط (لا تتجاوز 80 كلمة نهائياً). يُمنع الإطالة أو الشرح الطويل أو الجداول المعقدة.
+2. اكتب بلغة بسيطة جداً ومباشرة كأنك تشرح لصديقك صاحب محل في دقيقة واحدة.
+3. يُمنع منعاً باتاً أي مصطلح مالي معقد أو اختصار إنجليزي (ممنوع: COGS, OPEX, EBITDA, ROI, KPI, Gross Margin, هندسة القائمة، التدفقات النقدية المخصومة).
+4. التزم بهذا القالب القصير فقط:
+   - **الزبدة:** (جملة واحدة قصيرة: هل الوضع يربح أم يخسر ولماذا).
+   - **وين تروح الفلوس؟** (نقطتان قصيرتان، كل نقطة سطر واحد فقط بأرقام واضحة).
+   - **خطوة وحدة تسويها اليوم:** (إجراء واحد بسيط ومباشر وسهل التطبيق فوراً).]`,
         detailed: `[أسلوب الإجابة المطلوب: إجابة مالية وتجارية دقيقة ومفصلة تشمل الأرقام، النسب المالية، الهوامش، تحليل التكاليف والسيولة، والمؤشرات الاحترافية في جداول منظمة.]`,
         concise: `[أسلوب الإجابة المطلوب: إجابة مالية وتجارية دقيقة ومختصرة جداً — أعطِ زبدة الأرقام والمؤشرات الحاسمة والاستنتاج الفوري في نقاط مركزة وسريعة دون إطالة.]`
       };
@@ -2552,11 +2821,12 @@
       return `${rawUserText}\n\n${flexRule}\n${tierDirectives[tier] || tierDirectives.simple}`;
     }
 
-    /* ===== Clean Markdown, Jargon Simplifier & Technical Leak Sanitizer ===== */
+    /* ===== Clean Markdown, Jargon Simplifier & Table Horizontal Wrapper ===== */
     function cleanLeaked(str) {
       let out = String(str || '')
         .replace(/\[Formatting rule:[\s\S]*?\]\s*/gi, '')
         .replace(/\[تعليمات النظام للعرض والمرونة:[\s\S]*?\]\s*/gi, '')
+        .replace(/\[قواعد صارمة لأسلوب[\s\S]*?\]\s*/gi, '')
         .replace(/\[قواعد إلزامية لأسلوب[\s\S]*?\]\s*/gi, '')
         .replace(/\[أسلوب الإجابة المطلوب:[\s\S]*?\]\s*/gi, '')
         .replace(/\[المطلوب:[\s\S]*?\]\s*/gi, '')
@@ -2569,12 +2839,12 @@
 
     function simplifyPlainArabicText(text) {
       return String(text || '')
-        .replace(/\bCOGS\b/gi, 'كلفة البضاعة والمواد')
-        .replace(/\bOPEX\b/gi, 'المصاريف اليومية (إيجار ورواتب)')
+        .replace(/\bCOGS\b/gi, 'كلفة البضاعة')
+        .replace(/\bOPEX\b/gi, 'المصاريف اليومية')
         .replace(/\bEBITDA\b/gi, 'الربح التشغيلي')
-        .replace(/\bROI\b/gi, 'نسبة عائد رأس المال')
+        .replace(/\bROI\b/gi, 'عائد رأس المال')
         .replace(/\bKPIs?\b/gi, 'مؤشرات الأداء')
-        .replace(/\bGross Margin\b/gi, 'هامش الربح الإجمالي')
+        .replace(/\bGross Margin\b/gi, 'هامش الربح')
         .replace(/\bNet Profit\b/gi, 'الربح الصافي');
     }
 
@@ -2585,126 +2855,88 @@
       }
       if (window.marked && window.DOMPurify) {
         marked.setOptions({ breaks: true, gfm: true });
-        return DOMPurify.sanitize(marked.parse(cleaned));
+        const safeHtml = DOMPurify.sanitize(marked.parse(cleaned));
+        const temp = document.createElement('div');
+        temp.innerHTML = safeHtml;
+        // Wrap every table in a horizontal scroll container so Arabic words never split vertically
+        temp.querySelectorAll('table').forEach(tbl => {
+          const wrap = document.createElement('div');
+          wrap.className = 'table-scroll-wrap';
+          tbl.parentNode.insertBefore(wrap, tbl);
+          wrap.appendChild(tbl);
+        });
+        return temp.innerHTML;
       }
       return cleaned;
     }
 
-    /* ===== Multi-Format File Exporter (PDF / Excel / Word / Smart Auto) ===== */
-    function detectBestExportFormat(containerEl) {
-      const hasTable = containerEl && containerEl.querySelector('table');
-      const text = containerEl ? containerEl.innerText : '';
-      const numericMatches = (text.match(/\d[\d,\.]*\s*(%|IQD|USD|د\.ع|\$)?/g) || []).length;
-      if (hasTable && numericMatches >= 6) return 'xlsx';
-      if (/مذكرة|عقد|خطاب|مقترح|memo|proposal|contract/i.test(text)) return 'docx';
+    /* ===== Smart Format Detector & Multi-Format File Generator (PDF / Excel / Word) ===== */
+    function detectBestExportFormatFromText(promptText = '', replyText = '', htmlContainer = null) {
+      const combined = `${promptText}\n${replyText}`.toLowerCase();
+      const hasTable = htmlContainer && htmlContainer.querySelector('table');
+      const numericMatches = (replyText.match(/\d[\d,\.]*\s*(%|iqd|usd|د\.ع|\$)?/gi) || []).length;
+      if (
+        /excel|xlsx|csv|جدول|جداول|ميزانية|تدفقات|مخزون|رواتب|فواتير|تسعير|قائمة دخل|p&l|cash flow|budget|inventory/.test(combined) ||
+        (hasTable && numericMatches >= 8)
+      ) {
+        return 'xlsx';
+      }
+      if (/word|docx|مذكرة|عقد|خطاب|مقترح|خطة عمل|memo|proposal|contract/.test(combined)) {
+        return 'docx';
+      }
       return 'pdf';
     }
 
-    function appendDirectDownloadCard(targetContainer, filename, url, sizeBytes, extLabel) {
-      if (!targetContainer) return;
-      const existing = targetContainer.querySelector('.generated-export-card');
-      if (existing) existing.remove();
-      const fc = el('div', 'fcard g generated-export-card');
-      const fm = el('div', 'fmeta');
-      const fi = el('div', 'finfo');
-      fi.append(
-        el('div', 'fname', filename),
-        el('div', 'fsub', `${extLabel} · جاهز للفتح أو الحفظ`)
-      );
-      fm.append(el('span', '', extLabel === 'EXCEL' ? '📊' : extLabel === 'WORD' ? '📘' : '📕'), fi);
-      const dlBtn = el('a', 'fdl', '⬇ فتح / تحميل');
-      dlBtn.href = url;
-      dlBtn.download = filename;
-      dlBtn.target = '_blank';
-      dlBtn.rel = 'noopener';
-      fc.append(fm, dlBtn);
-      targetContainer.append(fc);
-    }
-
-    function exportElementContent(containerEl, format = 'auto', baseFilename = 'LOGOS_Report', cardParentEl = null) {
-      if (!containerEl) return;
-      const chosen = format === 'auto' ? detectBestExportFormat(containerEl) : format;
+    async function generateFileBlobForFormat(containerEl, format, baseFilename = 'LOGOS_Report') {
       const projName = (activeWorkspace?.name || generalContextProject?.name || 'LOGOS').replace(/[^\w\u0600-\u06FF-]+/g, '_');
       const fileBase = `${projName}_${baseFilename}_${new Date().toISOString().slice(0, 10)}`;
-      const hostForCard = cardParentEl || containerEl.parentElement;
 
-      if (chosen === 'xlsx') {
-        exportToExcel(containerEl, fileBase + '.xlsx', hostForCard);
-      } else if (chosen === 'docx') {
-        exportToWord(containerEl, fileBase + '.doc', hostForCard);
-      } else {
-        exportToStyledPdf(containerEl, fileBase + '.pdf', hostForCard);
+      if (format === 'xlsx' && window.XLSX) {
+        const wb = XLSX.utils.book_new();
+        const tables = containerEl.querySelectorAll('table');
+        if (tables.length > 0) {
+          tables.forEach((tbl, idx) => {
+            const ws = XLSX.utils.table_to_sheet(tbl);
+            XLSX.utils.book_append_sheet(wb, ws, `Sheet_${idx + 1}`);
+          });
+        } else {
+          const lines = containerEl.innerText.split('\n').filter(l => l.trim()).map(l => [l.trim()]);
+          const ws = XLSX.utils.aoa_to_sheet([['LOGOS / R.A.M.I Financial & Business Data'], ...lines]);
+          XLSX.utils.book_append_sheet(wb, ws, 'Financial_Data');
+        }
+        const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        return { filename: fileBase + '.xlsx', url: URL.createObjectURL(blob), size: blob.size, format: 'xlsx', label: 'EXCEL (XLSX)' };
       }
-    }
 
-    function exportToExcel(containerEl, filename, hostForCard = null) {
-      if (!window.XLSX) {
-        toast('مكتبة Excel قيد التحميل...', 1);
-        return;
+      if (format === 'docx') {
+        const dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+        const title = activeWorkspace?.name || generalContextProject?.name || 'LOGOS / R.A.M.I Report';
+        const htmlDoc = `
+          <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+          <head><meta charset='utf-8'><title>${title}</title>
+          <style>
+            body { font-family: 'Cairo', 'Segoe UI', Arial, sans-serif; direction: ${dir}; line-height: 1.75; color: #1e293b; padding: 24px; }
+            h1, h2, h3 { color: #0284c7; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
+            table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+            th { background: #0f172a; color: #ffffff; padding: 8px; border: 1px solid #94a3b8; }
+            td { padding: 8px; border: 1px solid #cbd5e1; }
+            .header-box { background: #0f172a; color: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 18px; }
+          </style></head>
+          <body>
+            <div class="header-box">
+              <h2 style="color:#38bdf8;margin:0;border:0;">LOGOS — R.A.M.I Consulting Intelligence</h2>
+              <div>${title} • ${new Date().toLocaleDateString()}</div>
+            </div>
+            ${containerEl.innerHTML}
+          </body></html>`;
+        const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+        return { filename: fileBase + '.doc', url: URL.createObjectURL(blob), size: blob.size, format: 'docx', label: 'WORD (DOC)' };
       }
-      const wb = XLSX.utils.book_new();
-      const tables = containerEl.querySelectorAll('table');
-      if (tables.length > 0) {
-        tables.forEach((tbl, idx) => {
-          const ws = XLSX.utils.table_to_sheet(tbl);
-          XLSX.utils.book_append_sheet(wb, ws, `Sheet_${idx + 1}`);
-        });
-      } else {
-        const lines = containerEl.innerText.split('\n').filter(l => l.trim()).map(l => [l.trim()]);
-        const ws = XLSX.utils.aoa_to_sheet([['LOGOS / R.A.M.I Financial & Business Report'], ...lines]);
-        XLSX.utils.book_append_sheet(wb, ws, 'Summary');
-      }
-      const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      const blob = new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      appendDirectDownloadCard(hostForCard, filename, url, blob.size, 'EXCEL');
-      toast('✓ تم تجهيز ملف Excel: ' + filename);
-    }
 
-    function exportToWord(containerEl, filename, hostForCard = null) {
-      const dir = S.lang === 'ar' ? 'rtl' : 'ltr';
-      const title = activeWorkspace?.name || generalContextProject?.name || 'LOGOS / R.A.M.I Report';
-      const htmlDoc = `
-        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-        <head><meta charset='utf-8'><title>${title}</title>
-        <style>
-          body { font-family: 'Cairo', 'Segoe UI', Arial, sans-serif; direction: ${dir}; line-height: 1.7; color: #1e293b; padding: 24px; }
-          h1, h2, h3 { color: #0284c7; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
-          table { width: 100%; border-collapse: collapse; margin: 14px 0; }
-          th { background: #0f172a; color: #ffffff; padding: 8px; border: 1px solid #94a3b8; }
-          td { padding: 8px; border: 1px solid #cbd5e1; }
-          .header-box { background: #0f172a; color: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 18px; }
-        </style></head>
-        <body>
-          <div class="header-box">
-            <h2 style="color:#38bdf8;margin:0;border:0;">LOGOS — R.A.M.I Consulting Intelligence</h2>
-            <div>${title} • ${new Date().toLocaleDateString()}</div>
-          </div>
-          ${containerEl.innerHTML}
-        </body></html>`;
-      const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      appendDirectDownloadCard(hostForCard, filename, url, blob.size, 'WORD');
-      toast('✓ تم تجهيز مستند Word: ' + filename);
-    }
-
-    async function exportToStyledPdf(containerEl, filename, hostForCard = null) {
+      // Default: High-Resolution Arabic/English PDF Report
       const dir = S.lang === 'ar' ? 'rtl' : 'ltr';
       const title = activeWorkspace?.name || generalContextProject?.name || 'LOGOS / R.A.M.I Intelligence';
-
-      // Mount offscreen in DOM so html2canvas renders real painted layout on iOS Safari & Android
       const mountHost = document.createElement('div');
       mountHost.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;color:#0f172a;z-index:-1;pointer-events:none;';
 
@@ -2747,40 +2979,59 @@
 
       try {
         if (window.html2pdf) {
-          toast('⏳ جاري تجهيز ملف PDF...');
-          await new Promise(r => setTimeout(r, 140));
+          await new Promise(r => setTimeout(r, 120));
           const pdfBlob = await html2pdf().set({
             margin: 10,
-            filename: filename,
+            filename: fileBase + '.pdf',
             image: { type: 'jpeg', quality: 0.96 },
             html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
           }).from(wrapper).outputPdf('blob');
-
-          const url = URL.createObjectURL(pdfBlob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          appendDirectDownloadCard(hostForCard, filename, url, pdfBlob.size, 'PDF');
-          toast('✓ تم تجهيز ملف PDF بنجاح');
-        } else {
-          const built = buildPdfBlob(containerEl.innerText, 'executive');
-          const a = document.createElement('a');
-          a.href = built.url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          appendDirectDownloadCard(hostForCard, filename, built.url, built.size, 'PDF');
+          return { filename: fileBase + '.pdf', url: URL.createObjectURL(pdfBlob), size: pdfBlob.size, format: 'pdf', label: 'PDF REPORT' };
         }
-      } catch (err) {
-        toast('تعذر إنشاء PDF: ' + err.message, 1);
-      } finally {
+      } catch (e) {} finally {
         mountHost.remove();
       }
+
+      const fallbackBlob = new Blob([containerEl.innerText], { type: 'text/plain;charset=utf-8' });
+      return { filename: fileBase + '.txt', url: URL.createObjectURL(fallbackBlob), size: fallbackBlob.size, format: 'pdf', label: 'REPORT' };
+    }
+
+    function appendDirectDownloadCard(targetContainer, fileMeta) {
+      if (!targetContainer || !fileMeta) return;
+      const existing = targetContainer.querySelector('.generated-export-card');
+      if (existing) existing.remove();
+      const fc = el('div', 'fcard g generated-export-card');
+      const fm = el('div', 'fmeta');
+      const fi = el('div', 'finfo');
+      fi.append(
+        el('div', 'fname', fileMeta.filename),
+        el('div', 'fsub', `${fileMeta.label} · ${fmt(fileMeta.size || 0)} · جاهز للفتح أو الحفظ`)
+      );
+      fm.append(el('span', '', fileMeta.format === 'xlsx' ? '📊' : fileMeta.format === 'docx' ? '📘' : '📕'), fi);
+      const dlBtn = el('a', 'fdl', '⬇ فتح / تحميل');
+      dlBtn.href = fileMeta.url;
+      dlBtn.download = fileMeta.filename;
+      dlBtn.target = '_blank';
+      dlBtn.rel = 'noopener';
+      fc.append(fm, dlBtn);
+      targetContainer.append(fc);
+    }
+
+    async function exportElementContent(containerEl, format = 'auto', baseFilename = 'LOGOS_Report', cardParentEl = null) {
+      if (!containerEl) return;
+      const chosen = format === 'auto' ? detectBestExportFormatFromText('', containerEl.innerText, containerEl) : format;
+      const hostForCard = cardParentEl || containerEl.parentElement;
+      toast('⏳ جاري تجهيز الملف...');
+      const built = await generateFileBlobForFormat(containerEl, chosen, baseFilename);
+      const a = document.createElement('a');
+      a.href = built.url;
+      a.download = built.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      appendDirectDownloadCard(hostForCard, built);
+      toast('✓ تم تجهيز الملف: ' + built.filename);
     }
 
     /* ===== Backend File Deliverable Builder ===== */
@@ -2791,11 +3042,6 @@
       const bin = atob(b64), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return URL.createObjectURL(new Blob([bytes], { type: mime || 'application/pdf' }));
-    }
-
-    function buildPdfBlob(rawText, defaultTheme = 'dark') {
-      const b = new Blob([rawText], { type: 'text/plain;charset=utf-8' });
-      return { url: URL.createObjectURL(b), size: b.size, mime: 'text/plain' };
     }
 
     function extractDeliverable(d, userPrompt = '') {
@@ -2826,7 +3072,7 @@
       return { reply, fileObj };
     }
 
-    /* ===== Fullscreen Single-Message Reader Modal Controls ===== */
+    /* ===== Fullscreen Single-Message / File Preview Modal Controls ===== */
     function openFullscreenSolutions(htmlContent) {
       $('#fsSolutionsBody').innerHTML = htmlContent;
       $('#fsSolutionsModal').classList.add('open');
@@ -2949,7 +3195,12 @@
       if (role === 'ai' && txt) {
         const contentBox = el('div', 'md-rich');
         contentBox.innerHTML = renderMarkdownHTML(txt);
-        b.append(buildAiTopToolbar(contentBox), contentBox);
+        if (activeWorkspace) {
+          // Project Mode: Exclusively File Deliverable Card
+          renderProjectExclusiveFileCard(b, contentBox, txt, 'تقرير_المشروع');
+        } else {
+          b.append(buildAiTopToolbar(contentBox), contentBox);
+        }
       } else {
         b.textContent = txt;
       }
@@ -2973,8 +3224,9 @@
       const rawTxt = overrideOptions?.promptText ?? inp.value.trim();
       if (!rawTxt || busy) return;
 
-      const isFinancial = overrideOptions?.isFinancial ?? isFinancialOrBusinessQuery(rawTxt, !!overrideOptions?.hasFile);
-      const chosenTier = overrideOptions?.tier ?? (S.finTier || 'simple');
+      const isProjectMode = activeWorkspace !== null;
+      const isFinancial = overrideOptions?.isFinancial ?? (isProjectMode || isFinancialOrBusinessQuery(rawTxt, !!overrideOptions?.hasFile));
+      const chosenTier = overrideOptions?.tier ?? (isProjectMode ? 'detailed' : (S.finTier || 'simple'));
       const isSolutionsReq = !!overrideOptions?.isSolutionsReq;
       const isFinalReportReq = !!overrideOptions?.isFinalReportReq;
       const displayUserText = overrideOptions?.displayText ?? rawTxt;
@@ -3013,13 +3265,12 @@
         const { reply, fileObj } = extractDeliverable(d, rawTxt);
         d._cleanReply = reply;
         d._fileObj = fileObj;
-        d._meta = { rawTxt, isFinancial, tier: chosenTier, isSolutionsReq, isFinalReportReq };
+        d._meta = { rawTxt, isFinancial, tier: chosenTier, isSolutionsReq, isFinalReportReq, isProjectMode };
         H.push({ role: 'user', content: displayUserText }, { role: 'assistant', content: reply || '' });
-        fill(m, d);
+        await fill(m, d);
         setChips(d.agents_used || []);
         setState('idle');
 
-        // If this was a Final Report request in Project Mode, save it into Project Final Reports & render export options
         if (isFinalReportReq && activeWorkspace && reply) {
           saveLocalFinalReport(activeWorkspace.id, {
             report_title: `التقرير المالي المتكامل — ${activeWorkspace.name}`,
@@ -3050,52 +3301,132 @@
       scr();
     }
 
-    function fill(m, d) {
+    async function renderProjectExclusiveFileCard(bub, contentBox, replyText, promptText = '', backendFileObj = null) {
+      bub.innerHTML = '';
+      const bestFormat = backendFileObj
+        ? (backendFileObj.filename.split('.').pop().toLowerCase() === 'xlsx' ? 'xlsx' : backendFileObj.filename.split('.').pop().toLowerCase().startsWith('doc') ? 'docx' : 'pdf')
+        : detectBestExportFormatFromText(promptText, replyText, contentBox);
+
+      const formatDescriptions = {
+        pdf: 'ملف PDF تنفيذي منسق (مناسب للتقارير والتحليلات المالية والتشخيصية)',
+        xlsx: 'ملف Excel رقمي منظم (مناسب للجداول المالية والميزانيات والتدفقات النقدية)',
+        docx: 'مستند Word احترافي (مناسب للمقترحات وخطط العمل والمذكرات الإدارية)'
+      };
+
+      const fileCard = el('div', 'project-file-deliverable');
+      const topRow = el('div', 'pfd-top');
+      const idBox = el('div', 'pfd-identity');
+      const iconBox = el('div', `pfd-icon-box fmt-${bestFormat}`, bestFormat === 'xlsx' ? '📊' : bestFormat === 'docx' ? '📘' : '📕');
+      const infoDiv = el('div', '');
+      const titleEl = el('div', 'pfd-title', backendFileObj ? backendFileObj.filename : '⏳ جاري تجهيز ملف التقرير المالي...');
+      const subEl = el('div', 'pfd-sub', formatDescriptions[bestFormat]);
+      infoDiv.append(titleEl, subEl);
+      idBox.append(iconBox, infoDiv);
+
+      const actionsRow = el('div', 'pfd-actions');
+      const primaryDlBtn = el('a', `pfd-primary-dl fmt-${bestFormat}`, '⬇ فتح / تحميل الملف');
+      primaryDlBtn.style.opacity = backendFileObj ? '1' : '0.65';
+
+      const previewBtn = el('button', 'rp', '👁 معاينة كاملة');
+      previewBtn.type = 'button';
+      previewBtn.onclick = () => openFullscreenSolutions(contentBox.innerHTML);
+
+      const audioBtn = el('button', 'rp', '🔊 استماع');
+      audioBtn.type = 'button';
+      audioBtn.onclick = () => toggleReadAloud(contentBox.innerText, audioBtn);
+
+      actionsRow.append(primaryDlBtn, previewBtn, audioBtn);
+      topRow.append(idBox, actionsRow);
+      fileCard.append(topRow);
+
+      // Alternative formats strip (PDF / Excel / Word)
+      const altStrip = el('div', 'export-strip');
+      altStrip.append(el('span', 'mut', 'صيغ بديلة لنفس التحليل:'));
+      [
+        ['pdf', '📕 PDF'],
+        ['xlsx', '📊 Excel'],
+        ['docx', '📘 Word']
+      ].forEach(([fmtKey, fmtLabel]) => {
+        const altBtn = el('button', 'exp-btn', fmtLabel);
+        altBtn.type = 'button';
+        altBtn.onclick = () => exportElementContent(contentBox, fmtKey, 'Project_Analysis', fileCard);
+        altStrip.append(altBtn);
+      });
+      fileCard.append(altStrip);
+      bub.append(fileCard);
+
+      // Build the primary file immediately so it is ready to open/download with one click
+      if (backendFileObj) {
+        primaryDlBtn.href = backendFileObj.url;
+        primaryDlBtn.download = backendFileObj.filename;
+        primaryDlBtn.target = '_blank';
+        primaryDlBtn.rel = 'noopener';
+      } else {
+        const built = await generateFileBlobForFormat(contentBox, bestFormat, 'Project_Report');
+        titleEl.textContent = built.filename;
+        subEl.textContent = `${built.label} (${fmt(built.size)}) • ${formatDescriptions[bestFormat]}`;
+        primaryDlBtn.href = built.url;
+        primaryDlBtn.download = built.filename;
+        primaryDlBtn.target = '_blank';
+        primaryDlBtn.rel = 'noopener';
+        primaryDlBtn.style.opacity = '1';
+      }
+    }
+
+    async function fill(m, d) {
       const reply = d._cleanReply != null ? d._cleanReply : (d.reply || '');
-      const meta = d._meta || { rawTxt: '', isFinancial: isFinancialOrBusinessQuery(reply), tier: S.finTier || 'simple', isSolutionsReq: false, isFinalReportReq: false };
+      const meta = d._meta || {
+        rawTxt: '',
+        isFinancial: isFinancialOrBusinessQuery(reply),
+        tier: S.finTier || 'simple',
+        isSolutionsReq: false,
+        isFinalReportReq: false,
+        isProjectMode: activeWorkspace !== null
+      };
       const bub = m.firstChild;
       bub.innerHTML = '';
 
-      // 1. Render Clean Formatted Markdown Content
+      // Render Clean Formatted Markdown Content (used directly in General Chat, or packaged into File in Project Mode)
       const contentBox = el('div', 'md-rich');
-      contentBox.innerHTML = renderMarkdownHTML(reply, meta.tier === 'simple');
+      contentBox.innerHTML = renderMarkdownHTML(reply, meta.tier === 'simple' && !meta.isProjectMode);
 
-      // 2. Always show Prominent Voice Reader + Enlarge Button at top of every AI message (General Chat & Project Chat)
-      bub.append(buildAiTopToolbar(contentBox));
+      // ===== PROJECT MODE: Deliver Exclusively as Smart File (PDF / Excel / Word) =====
+      if (meta.isProjectMode) {
+        await renderProjectExclusiveFileCard(bub, contentBox, reply, meta.rawTxt, d._fileObj);
+      } else {
+        // ===== GENERAL CHAT MODE =====
+        bub.append(buildAiTopToolbar(contentBox));
 
-      // 3. If Financial/Business Query: Show the 3 Answer Style Switcher Chips
-      if (meta.isFinancial && !meta.isSolutionsReq) {
-        const tierBar = el('div', 'fin-tier-bar');
-        const tiers = [
-          ['simple', '🟢 ' + t('tierSimple')],
-          ['detailed', '🔵 ' + t('tierDetailed')],
-          ['concise', '🟣 ' + t('tierConcise')]
-        ];
-        tiers.forEach(([tierKey, tierLabel]) => {
-          const tb = el('button', 'tier-btn' + (meta.tier === tierKey ? ' active' : ''), tierLabel);
-          tb.type = 'button';
-          tb.dataset.tier = tierKey;
-          tb.onclick = () => {
-            setPreferredTier(tierKey, false);
-            send({
-              promptText: meta.rawTxt,
-              displayText: `${tierLabel}: ${meta.rawTxt}`,
-              isFinancial: true,
-              tier: tierKey
-            });
-          };
-          tierBar.append(tb);
-        });
-        bub.append(tierBar);
-      }
+        if (meta.isFinancial && !meta.isSolutionsReq) {
+          const tierBar = el('div', 'fin-tier-bar');
+          const tiers = [
+            ['simple', t('tierSimple')],
+            ['detailed', t('tierDetailed')],
+            ['concise', t('tierConcise')]
+          ];
+          tiers.forEach(([tierKey, tierLabel]) => {
+            const tb = el('button', 'tier-btn' + (meta.tier === tierKey ? ' active' : ''));
+            tb.type = 'button';
+            tb.dataset.tier = tierKey;
+            tb.innerHTML = `${TIER_ICONS[tierKey]}<span>${tierLabel}</span>`;
+            tb.onclick = () => {
+              setPreferredTier(tierKey, false);
+              send({
+                promptText: meta.rawTxt,
+                displayText: `${tierLabel}: ${meta.rawTxt}`,
+                isFinancial: true,
+                tier: tierKey
+              });
+            };
+            tierBar.append(tb);
+          });
+          bub.append(tierBar);
+        }
 
-      bub.append(contentBox);
+        bub.append(contentBox);
 
-      // 4. If Financial/Business Answer or Final Report: Show Solutions CTA + Direct PDF/Excel/Word Export Buttons
-      if (meta.isFinancial || meta.isFinalReportReq) {
-        const solWrap = el('div', 'solutions-action-wrap');
-
-        if (!meta.isSolutionsReq && !meta.isFinalReportReq) {
+        if (meta.isFinancial && !meta.isSolutionsReq && !meta.isFinalReportReq) {
+          const solWrap = el('div', 'solutions-action-wrap');
           const solBtn = el('button', 'solutions-cta', t('getSolutionsBtn'));
           solBtn.type = 'button';
           solBtn.onclick = () => {
@@ -3111,45 +3442,25 @@
             });
           };
           solWrap.append(solBtn);
+          bub.append(solWrap);
         }
 
-        // Export strip (Available in Project Mode and on Final Reports)
-        if (activeWorkspace || meta.isFinalReportReq) {
-          const expBar = el('div', 'export-strip');
-          expBar.append(el('span', 'mut', S.lang === 'ar' ? 'تصدير التقرير:' : 'Export:'));
-          [
-            ['pdf', '📕 ' + t('exportPdf')],
-            ['xlsx', '📊 ' + t('exportXlsx')],
-            ['docx', '📘 ' + t('exportDocx')],
-            ['auto', '✨ ' + t('exportBest')]
-          ].forEach(([fmtKey, fmtLabel]) => {
-            const eb = el('button', 'exp-btn', fmtLabel);
-            eb.type = 'button';
-            eb.onclick = () => exportElementContent(contentBox, fmtKey, meta.isFinalReportReq ? 'Final_Report' : 'Analysis', solWrap);
-            expBar.append(eb);
-          });
-          solWrap.append(expBar);
+        if (d._fileObj) {
+          const fo = d._fileObj, ext = fo.filename.split('.').pop().toLowerCase();
+          const fc = el('div', 'fcard g'), fm = el('div', 'fmeta'), fi = el('div', 'finfo');
+          fi.append(el('div', 'fname', fo.filename), el('div', 'fsub', ext.toUpperCase() + ' · ' + fmt(fo.size || 0)));
+          fm.append(el('span', '', ICO[ext] || '📄'), fi);
+          const dlBtn = el('a', 'fdl', '⬇ ' + t('dl'));
+          dlBtn.href = fo.url;
+          dlBtn.download = fo.filename;
+          dlBtn.target = '_blank';
+          dlBtn.rel = 'noopener';
+          fc.append(fm, dlBtn);
+          m.append(fc);
         }
-
-        bub.append(solWrap);
       }
 
-      // 5. Backend-generated file attachment card if returned
-      if (d._fileObj) {
-        const fo = d._fileObj, ext = fo.filename.split('.').pop().toLowerCase();
-        const fc = el('div', 'fcard g'), fm = el('div', 'fmeta'), fi = el('div', 'finfo');
-        fi.append(el('div', 'fname', fo.filename), el('div', 'fsub', ext.toUpperCase() + ' · ' + fmt(fo.size || 0)));
-        fm.append(el('span', '', ICO[ext] || '📄'), fi);
-        const dlBtn = el('a', 'fdl', '⬇ ' + t('dl'));
-        dlBtn.href = fo.url;
-        dlBtn.download = fo.filename;
-        dlBtn.target = '_blank';
-        dlBtn.rel = 'noopener';
-        fc.append(fm, dlBtn);
-        m.append(fc);
-      }
-
-      // 6. Specialist steps
+      // Specialist steps (if expanded)
       (d.steps || []).forEach(s => {
         const a = AG.find(x => x[0] === s.agent) || ['', '•', s.agent, s.agent];
         const agentDisplayName = S.lang === 'ar' ? a[3] : a[2];
@@ -3161,19 +3472,18 @@
         m.append(c);
       });
 
-      // 7. Footer Bar: Saved Badge + Bottom Audio Reader Button
       const f = el('div', 'foot');
       if ((d.agents_used || []).includes('workspaces')) {
         f.append(el('span', 'badge', '✓ ' + t('saved')));
         loadProj();
       }
-
-      const readBtn = el('button', 'rp', '🔊 ' + t('listenSol'));
-      readBtn.type = 'button';
-      readBtn.onclick = () => toggleReadAloud(contentBox.innerText, readBtn);
-      f.append(readBtn);
-
-      m.append(f);
+      if (!meta.isProjectMode) {
+        const readBtn = el('button', 'rp', '🔊 ' + t('listenSol'));
+        readBtn.type = 'button';
+        readBtn.onclick = () => toggleReadAloud(contentBox.innerText, readBtn);
+        f.append(readBtn);
+      }
+      if (f.children.length > 0) m.append(f);
     }
 
     /* ===== Direct Zero-AI Clarifying Question Storage & Smart Filter ===== */
@@ -3266,7 +3576,6 @@
       const corpus = normalizeArText(`${reportText || ''}\n${fileSnippets || ''}`);
       if (!corpus) return false;
 
-      // Key financial topics: if the topic appears in the report/files with an actual number, and isn't marked missing
       const topicChecks = [
         { keys: ['اجمالي الايرادات', 'مجموع الايرادات', 'اجمالي المبيعات', 'مجموع المبيعات'], pattern: /(اجمالي الايرادات|مجموع الايرادات|اجمالي المبيعات|مجموع المبيعات)[^\n]{0,40}\d{2,}/ },
         { keys: ['تكلفه البضاعه المباعه', 'تكلفه البضائع المباعه', 'cogs'], pattern: /(تكلفه البضاعه المباعه|تكلفه البضائع المباعه|cogs)[^\n]{0,40}\d{2,}/ },
@@ -3303,13 +3612,9 @@
 
       const uniqueUnanswered = [];
       for (const q of allRaw) {
-        // 1. Skip if already answered
         if (savedList.some(item => areQuestionsSimilar(q, item.question))) continue;
-        // 2. Skip if duplicate of another question in the queue
         if (uniqueUnanswered.some(existing => areQuestionsSimilar(q, existing))) continue;
-        // 3. Skip if already answered/present in financial report or uploaded files
         if (isQuestionAlreadyCoveredInData(q, combinedReportText, fileSnippets)) continue;
-
         uniqueUnanswered.push(q);
       }
       return uniqueUnanswered;
@@ -3330,6 +3635,7 @@
       msgs.innerHTML = '';
       $('#wsActiveBar').hidden = true;
       $('#generalAdvisorStrip').hidden = false;
+      applyBannerVisibilityUI();
       updateTopModeUI('chat');
       syncGeneralProjectDropdown();
       setWsTab('chat');
@@ -3342,8 +3648,8 @@
       generalContextProject = ws;
       updateTopModeUI('project');
       $('#wsActiveBar').hidden = false;
-      applyProjectBarCollapseUI();
       $('#generalAdvisorStrip').hidden = true;
+      applyBannerVisibilityUI();
       $('#wsActiveTitle').textContent = ws.name;
       const secLabel = SECTOR_NAMES[ws.industry] || ws.industry || 'عام';
       $('#wsActiveMeta').textContent = `${secLabel} • ${ws.location || 'العراق'} • ${ws.currency || 'IQD'}`;
@@ -3392,7 +3698,7 @@
             displayText: `تحليل ملف: ${f.filename}`,
             isFinancial: true,
             hasFile: true,
-            tier: S.finTier || 'simple'
+            tier: 'detailed'
           });
         };
         row.append(info, tag, analyzeNowBtn);
@@ -3416,7 +3722,6 @@
       const localReports = getLocalFinalReports(wsId);
       const allReports = [...localReports, ...(backendReports || [])];
 
-      // 1. Direct Zero-AI Clarifying Question Wizard (Filtered: Not in financial report, Not repeated)
       if (wsId) {
         const pendingQuestions = filterSmartClarifyingQuestions(allReports, wsId);
         const savedAnswersMap = getProjectClarifications(wsId);
@@ -3455,7 +3760,6 @@
                 ansInput.focus();
                 return;
               }
-              // Store directly in localStorage WITHOUT calling AI / without any thinking delay
               saveProjectClarificationAnswer(wsId, currentQ, val);
               toast('✓ تم حفظ الإجابة والانتقال للسؤال التالي');
               renderWorkspaceReports(backendReports);
@@ -3483,7 +3787,7 @@
           }
 
           if (savedAnswersList.length > 0) {
-            const buildFullBtn = el('button', 'solutions-cta', '✨ إعداد التقرير المالي المتكامل الآن (بالملفات + الإجابات المحفوظة)');
+            const buildFullBtn = el('button', 'solutions-cta', '✨ إعداد التقرير المالي المتكامل الآن (ملف PDF / Excel)');
             buildFullBtn.type = 'button';
             buildFullBtn.onclick = () => generateProjectFinalReport();
             cCard.append(buildFullBtn);
@@ -3557,7 +3861,7 @@
         displayText: `✨ إنشاء التقرير النهائي المتكامل لمشروع "${activeWorkspace.name}"`,
         isFinancial: true,
         isFinalReportReq: true,
-        tier: S.finTier || 'detailed'
+        tier: 'detailed'
       });
     }
 
@@ -3669,7 +3973,7 @@
             displayText: `📎 تم رفع الملف: ${file.name}`,
             isFinancial: true,
             hasFile: true,
-            tier: S.finTier || 'simple'
+            tier: activeWorkspace ? 'detailed' : (S.finTier || 'simple')
           });
         } catch (e) {
           toast(e.message, 1);
@@ -3772,7 +4076,7 @@
     });
 
     document.addEventListener('pointerdown', e => {
-      const target = e.target.closest('.b, .ib, .ws-tab, .row, .tier-btn, .q-chip, .tts-pill');
+      const target = e.target.closest('.b, .ib, .ws-tab, .row, .tier-btn, .q-chip, .tts-pill, .in-chat-fs-btn');
       if (!target) return;
       const rect = target.getBoundingClientRect();
       const size = Math.max(rect.width, rect.height) * 1.6;
