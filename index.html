@@ -256,7 +256,7 @@
       border: 1px solid var(--line);
     }
 
-    /* Top Workspace Switcher: Project on Right in Arabic (RTL), Left in English (LTR) */
+    /* Top Workspace Switcher */
     .top-mode-switch {
       display: flex;
       flex-direction: row;
@@ -372,7 +372,7 @@
       to { opacity: 1; box-shadow: 0 0 14px var(--acc); }
     }
 
-    /* Active Company Workspace Banner & Tabs */
+    /* Active Company Workspace Banner & Collapsible Bar */
     .ws-workspace-bar {
       display: flex;
       flex-direction: column;
@@ -381,6 +381,18 @@
       border-radius: 16px;
       border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(13, 18, 29, 0.92));
+      transition: all 0.25s ease;
+    }
+
+    .ws-workspace-bar.collapsed {
+      padding: 6px 12px;
+      gap: 0;
+    }
+
+    .ws-workspace-bar.collapsed .ws-collapsible-body,
+    .ws-workspace-bar.collapsed .ws-meta-pill,
+    .ws-workspace-bar.collapsed .ws-extra-actions {
+      display: none !important;
     }
 
     .ws-bar-top {
@@ -475,45 +487,80 @@
       color: #ffffff;
     }
 
+    /* Direct Zero-AI Clarifying Question Wizard */
     .clarify-card {
       border-radius: 18px;
       padding: 16px;
-      border: 1px solid rgba(245, 158, 11, 0.5);
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(13, 18, 29, 0.92));
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(13, 18, 29, 0.94));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .clarify-wizard-box {
       display: flex;
       flex-direction: column;
       gap: 10px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(5, 7, 12, 0.78);
+      border: 1px solid var(--line-strong);
     }
 
-    .clarify-row {
+    .clarify-input-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: rgba(5, 7, 12, 0.65);
-      border: 1px solid var(--line);
+      gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .clarify-direct-input {
+      flex: 1;
+      min-width: 200px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .clarify-direct-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px -3px var(--gold);
+    }
+
+    .saved-qa-item {
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-size: 13.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
 
     /* General Chat Project Context & Quick Advisor Banner */
     .gen-advisor-strip {
       border-radius: 16px;
-      padding: 12px 15px;
+      padding: 11px 14px;
       border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent);
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.11), rgba(13, 18, 29, 0.88));
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-bottom: 4px;
+      gap: 9px;
+      margin-bottom: 2px;
     }
 
     .gen-strip-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -527,7 +574,7 @@
       font-size: 13.5px;
       font-weight: 700;
       min-height: 36px;
-      max-width: 240px;
+      max-width: 230px;
     }
 
     .quick-prompts-row {
@@ -561,7 +608,7 @@
       color: #fff;
     }
 
-    /* Main Chat Dock */
+    /* Main Chat Dock & Full-Screen Reading Mode */
     .dock {
       max-width: 980px;
       width: 100%;
@@ -573,6 +620,37 @@
       flex-direction: column;
       justify-content: flex-end;
       gap: 10px;
+    }
+
+    .dock.fullscreen-chat {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      width: 100vw;
+      height: 100dvh;
+      max-width: 100%;
+      background: #05070C;
+      padding: calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+    }
+
+    .dock.fullscreen-chat #msgs {
+      font-size: 16.5px;
+      line-height: 1.85;
+    }
+
+    .fs-chat-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      border-radius: 14px;
+      background: rgba(13, 18, 29, 0.96);
+      border: 1px solid var(--acc);
+    }
+
+    .dock.fullscreen-chat .fs-chat-bar {
+      display: flex;
     }
 
     #msgs {
@@ -629,7 +707,43 @@
       width: 100%;
     }
 
-    /* World-Class Typography & Clean Tables (Eliminates Raw Asterisks & Pipes) */
+    /* Prominent Top Audio & Reader Header inside AI Bubbles */
+    .ai-msg-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .tts-pill {
+      min-height: 36px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent);
+      background: color-mix(in srgb, var(--acc) 14%, rgba(13, 18, 29, 0.9));
+      color: #e0f2fe;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .tts-pill.speaking {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+      animation: pl 0.9s infinite alternate;
+    }
+
+    /* World-Class Typography & Clean Tables */
     .md-rich h1, .md-rich h2, .md-rich h3,
     .ai .bub h1, .ai .bub h2, .ai .bub h3 {
       color: var(--acc);
@@ -801,13 +915,13 @@
     }
 
     .exp-btn {
-      padding: 6px 11px;
+      padding: 7px 12px;
       border-radius: 10px;
       border: 1px solid var(--line-strong);
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       color: #e2e8f0;
       font: inherit;
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -821,11 +935,11 @@
       background: color-mix(in srgb, var(--acc) 16%, transparent);
     }
 
-    /* Fullscreen Solutions Modal */
+    /* Fullscreen Single-Message Modal */
     .fs-modal {
       position: fixed;
       inset: 0;
-      z-index: 20;
+      z-index: 9999;
       background: #060911;
       display: none;
       flex-direction: column;
@@ -860,6 +974,8 @@
       border-radius: 18px;
       background: rgba(13, 18, 29, 0.92);
       border: 1px solid var(--line-strong);
+      font-size: 16.5px;
+      line-height: 1.85;
     }
 
     .fcard {
@@ -870,8 +986,9 @@
       padding: 12px 16px;
       border-radius: 16px;
       border: 1px solid color-mix(in srgb, var(--acc) 50%, transparent);
-      background: rgba(14, 22, 36, 0.9);
+      background: rgba(14, 22, 36, 0.92);
       max-width: 100%;
+      margin-top: 8px;
     }
 
     .fmeta {
@@ -1353,7 +1470,7 @@
 
     .toast {
       position: fixed;
-      z-index: 25;
+      z-index: 10005;
       left: 50%;
       transform: translateX(-50%);
       top: calc(16px + env(safe-area-inset-top));
@@ -1428,15 +1545,15 @@
 
   <div class="scrim" id="scrim" onclick="closeAll()"></div>
 
-  <!-- Fullscreen Solutions Overlay (For General Chat & Reports) -->
+  <!-- Fullscreen Single-Message Reader Overlay -->
   <div class="fs-modal" id="fsSolutionsModal">
     <div class="fs-header">
       <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:22px;">💡</span>
+        <span style="font-size:22px;">📖</span>
         <strong style="font-size:18px;color:var(--acc);" data-i="fsTitle"></strong>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="b g" style="min-height:40px;border-color:var(--acc);color:var(--acc);" onclick="speakFullscreen()">
+        <button type="button" id="fsSpeakBtn" class="b g" style="min-height:40px;border-color:var(--acc);color:var(--acc);" onclick="speakFullscreen(this)">
           🔊 <span data-i="listenSol"></span>
         </button>
         <button type="button" class="b g" style="min-height:40px;" onclick="exportElementContent($('#fsSolutionsBody'), 'pdf')">
@@ -1478,7 +1595,7 @@
         </div>
       </header>
 
-      <!-- Top Switcher: Project is on the RIGHT in Arabic (RTL), and on the LEFT in English (LTR) -->
+      <!-- Top Switcher -->
       <div class="top-mode-switch g" id="topModeSwitch">
         <button type="button" data-topmode="project" onclick="switchTopMode('project')">
           <svg class="ico" viewBox="0 0 24 24" style="color:var(--gold);">
@@ -1499,24 +1616,27 @@
       <div class="chips" id="chips"></div>
       <button id="warn" class="b g warn" hidden onclick="openModal()" data-i="openSet"></button>
 
-      <!-- Active Company Workspace Header & 3 Sub-Tabs (Shown in Project Mode) -->
+      <!-- Collapsible Active Company Workspace Header & 3 Sub-Tabs -->
       <div class="ws-workspace-bar g" id="wsActiveBar" hidden>
         <div class="ws-bar-top">
           <div class="ws-bar-info">
             <span class="ws-name-badge" id="wsActiveTitle"></span>
             <span class="ws-meta-pill" id="wsActiveMeta"></span>
           </div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;">
-            <button class="b g" style="min-height:38px; padding:5px 12px;" onclick="openD('dProj')">
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="wsCollapseBtn" class="b g" style="min-height:34px; padding:4px 11px; border-color:var(--acc); color:var(--acc); font-size:13px;" onclick="toggleProjectBarCollapse()">
+              إخفاء ▴
+            </button>
+            <button type="button" class="b g ws-extra-actions" style="min-height:36px; padding:5px 11px;" onclick="openD('dProj')">
               📁 <span data-i="switchProj"></span>
             </button>
-            <button class="b g" style="min-height:38px; padding:5px 12px; border-color:var(--gold); color:var(--gold);" onclick="exitWorkspace()">
+            <button type="button" class="b g ws-extra-actions" style="min-height:36px; padding:5px 11px; border-color:var(--gold); color:var(--gold);" onclick="exitWorkspace()">
               <span data-i="exitWs"></span>
             </button>
           </div>
         </div>
 
-        <div class="ws-tabs">
+        <div class="ws-tabs ws-collapsible-body">
           <button class="ws-tab on" data-wstab="chat" onclick="setWsTab('chat')">
             <svg class="ico" viewBox="0 0 24 24">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -1599,6 +1719,19 @@
 
     <!-- MAIN CHAT DOCK (General Chat OR Active Company Advisor Chat) -->
     <div class="dock" id="chatDock">
+      <!-- Top Bar shown when Full-Screen Chat Mode is active -->
+      <div class="fs-chat-bar">
+        <strong id="fsChatTitle" style="color:var(--acc);font-size:15.5px;">المحادثة — وضع القراءة الكامل</strong>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="tts-pill" onclick="readLastMessage(this)">
+            🔊 <span data-i="readLastBtn"></span>
+          </button>
+          <button type="button" class="b g" style="min-height:36px;padding:4px 12px;border-color:var(--danger);color:#fca5a5;" onclick="toggleFullScreenChat(false)">
+            ✕ <span data-i="exitFsChat"></span>
+          </button>
+        </div>
+      </div>
+
       <!-- General Chat Quick Advisor Strip (Visible in General Chat Mode) -->
       <div class="gen-advisor-strip" id="generalAdvisorStrip">
         <div class="gen-strip-top">
@@ -1608,16 +1741,21 @@
               <option value="" data-i="noProjSelected"></option>
             </select>
           </div>
-          <button type="button" class="q-chip" style="border-color:var(--gold);color:#fde68a;" onclick="askQuickProjectTip()">
-            💡 <span data-i="quickTipBtn"></span>
-          </button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="q-chip" style="border-color:var(--acc);color:#e0f2fe;" onclick="readLastMessage(this)">
+              🔊 <span data-i="readLastBtn"></span>
+            </button>
+            <button type="button" class="q-chip" style="border-color:var(--gold);color:#fde68a;" onclick="askQuickProjectTip()">
+              💡 <span data-i="quickTipBtn"></span>
+            </button>
+          </div>
         </div>
         <div class="quick-prompts-row" id="quickPromptsRow"></div>
       </div>
 
       <div id="msgs"></div>
 
-      <!-- Optional Preferred Financial Style Selector (Applies only when asking financial questions) -->
+      <!-- Optional Preferred Financial Style Selector -->
       <div class="pre-tier-strip">
         <span class="mut" style="white-space:nowrap;" data-i="styleHint"></span>
         <button type="button" class="tier-btn active" data-tier="simple" onclick="setPreferredTier('simple')">
@@ -1655,6 +1793,10 @@
               <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
             </svg>
             <span data-i="cloud"></span>
+          </button>
+
+          <button type="button" id="fsChatToggleBtn" class="b g" style="border-color:var(--acc);color:var(--acc);" onclick="toggleFullScreenChat()">
+            ⛶ <span data-i="fullscreenChatBtn"></span>
           </button>
         </div>
 
@@ -1897,7 +2039,9 @@
     const STOP_SVG = `<svg class="ico" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"></rect></svg>`;
 
     /* ===== Settings + i18n ===== */
-    const defaultBase = location.protocol.startsWith('http') ? location.origin : 'https://logosiqai.vercel.app';
+    const defaultBase = location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')
+      ? location.origin
+      : 'https://logosiqai.vercel.app';
     const D = {
       base: defaultBase,
       token: '',
@@ -1908,7 +2052,8 @@
       rate: 0,
       lang: 'ar',
       accent: '#38BDF8',
-      finTier: 'simple'
+      finTier: 'simple',
+      wsBarCollapsed: false
     };
     let S = { ...D };
     try { S = { ...D, ...JSON.parse(localStorage.getItem('jv') || '{}') }; } catch {}
@@ -1953,14 +2098,18 @@
         genContextLbl: 'Project Context:',
         noProjSelected: 'General Mode (Select a Project)',
         quickTipBtn: 'Quick Financial Tip',
+        readLastBtn: 'Read Last Reply',
         styleHint: 'Financial style:',
         tierSimple: 'Simplified (Easy)',
         tierDetailed: 'Detailed & Accurate',
         tierConcise: 'Concise & Accurate',
         getSolutionsBtn: '💡 Show Financial & Commercial Solutions',
-        listenSol: 'Listen to Solutions',
-        fullscreenBtn: 'Fullscreen',
-        fsTitle: 'Financial & Commercial Solutions',
+        listenSol: 'Listen to Reply',
+        stopListenSol: 'Stop Reading',
+        fullscreenBtn: 'Enlarge Reply',
+        fullscreenChatBtn: 'Fullscreen Chat',
+        exitFsChat: 'Exit Fullscreen',
+        fsTitle: 'Full-Screen Reader',
         closeFs: 'Close',
         exportBest: 'Smart File',
         exportPdf: 'PDF Report',
@@ -2005,14 +2154,18 @@
         genContextLbl: 'المشروع المرتبط:',
         noProjSelected: 'عام (اختر مشروعاً للنصائح المخصصة)',
         quickTipBtn: 'نصيحة مالية سريعة',
+        readLastBtn: 'قراءة آخر إجابة',
         styleHint: 'أسلوب الإجابة المالية:',
         tierSimple: 'مبسطة للجميع',
         tierDetailed: 'دقيقة ومفصلة',
         tierConcise: 'دقيقة ومختصرة',
         getSolutionsBtn: '💡 عرض الحلول المالية والتجارية المقترحة',
-        listenSol: 'استمع للحلول',
-        fullscreenBtn: 'شاشة كاملة',
-        fsTitle: 'الحلول المالية والتجارية المقترحة',
+        listenSol: 'استماع للإجابة',
+        stopListenSol: 'إيقاف القراءة',
+        fullscreenBtn: 'تكبير الرد',
+        fullscreenChatBtn: 'ملء الشاشة',
+        exitFsChat: 'تصغير المحادثة',
+        fsTitle: 'وضع القراءة بملء الشاشة',
         closeFs: 'إغلاق',
         exportBest: 'ملف تلقائي',
         exportPdf: 'تقرير PDF',
@@ -2091,6 +2244,41 @@
     let generalContextProject = null; // Selected project in General Chat for quick tips/questions
     let wsOverviewData = null;
 
+    function applyProjectBarCollapseUI() {
+      const bar = $('#wsActiveBar');
+      const btn = $('#wsCollapseBtn');
+      if (!bar || !btn) return;
+      const collapsed = !!S.wsBarCollapsed;
+      bar.classList.toggle('collapsed', collapsed);
+      btn.textContent = collapsed ? 'إظهار ▾' : 'إخفاء ▴';
+    }
+
+    function toggleProjectBarCollapse() {
+      S.wsBarCollapsed = !S.wsBarCollapsed;
+      save();
+      applyProjectBarCollapseUI();
+    }
+
+    function toggleFullScreenChat(forceState = null) {
+      const dock = $('#chatDock');
+      const btn = $('#fsChatToggleBtn');
+      const titleEl = $('#fsChatTitle');
+      if (!dock) return;
+      const next = forceState !== null ? forceState : !dock.classList.contains('fullscreen-chat');
+      dock.classList.toggle('fullscreen-chat', next);
+      if (btn) {
+        btn.innerHTML = next
+          ? `✕ <span>${t('exitFsChat')}</span>`
+          : `⛶ <span>${t('fullscreenChatBtn')}</span>`;
+      }
+      if (titleEl) {
+        titleEl.textContent = activeWorkspace
+          ? `📁 ${activeWorkspace.name} — وضع القراءة الكامل`
+          : 'المحادثة العامة — وضع القراءة الكامل';
+      }
+      scr();
+    }
+
     function updateTopModeUI(mode) {
       $$('#topModeSwitch button').forEach(b => b.classList.toggle('on', b.dataset.topmode === mode));
     }
@@ -2128,6 +2316,7 @@
       renderChips();
       renderQuickPrompts();
       setPreferredTier(S.finTier || 'simple', false);
+      applyProjectBarCollapseUI();
       setState(st);
     }
 
@@ -2178,70 +2367,114 @@
     };
     const jget = async p => (await api(p)).json();
 
-    /* ===== Voice Engine (Reads Solutions Aloud on Click) ===== */
-    let ac, an, fd, src = null, sid = 0;
+    /* ===== Mobile & iOS-Reliable Voice Reader Engine ===== */
+    let ac, an, fd, src = null, sid = 0, activeTtsBtn = null;
+
+    function resetActiveTtsBtn() {
+      if (activeTtsBtn) {
+        activeTtsBtn.classList.remove('speaking');
+        activeTtsBtn.innerHTML = `🔊 <span>${t('listenSol')}</span>`;
+        activeTtsBtn = null;
+      }
+    }
+
     function audio() {
       if (!ac) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        ac = new AC();
-        an = ac.createAnalyser();
-        an.fftSize = 256;
-        an.connect(ac.destination);
-        fd = new Uint8Array(an.frequencyBinCount);
+        if (AC) {
+          ac = new AC();
+          an = ac.createAnalyser();
+          an.fftSize = 256;
+          an.connect(ac.destination);
+          fd = new Uint8Array(an.frequencyBinCount);
+        }
       }
-      if (ac.state === 'suspended') ac.resume();
+      if (ac && ac.state === 'suspended') ac.resume();
     }
 
     function stopSpeak() {
       sid++;
       try { src && src.stop(); } catch {}
       src = null;
-      if (window.speechSynthesis) speechSynthesis.cancel();
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      resetActiveTtsBtn();
       if (st === 'speak') setState('idle');
     }
 
-    async function speak(text) {
-      const c = String(text || '')
-        .replace(/[*#_`~>|]/g, ' ')
+    function sanitizeForSpeech(text) {
+      return String(text || '')
+        .replace(/[*#_`~>|[\]]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
-        .slice(0, 1400);
+        .slice(0, 1800);
+    }
+
+    function speakWithBrowserTTS(cleanText, id, btnEl = null) {
+      if (!window.speechSynthesis) {
+        setState('idle');
+        resetActiveTtsBtn();
+        toast('القارئ الصوتي غير مدعوم في هذا المتصفح', 1);
+        return;
+      }
+      try { window.speechSynthesis.cancel(); } catch {}
+      const u = new SpeechSynthesisUtterance(cleanText);
+      u.lang = /[\u0600-\u06FF]/.test(cleanText) ? 'ar-SA' : 'en-US';
+      u.rate = Math.max(0.7, Math.min(1.4, 1 + (S.rate || 0) / 100));
+      u.onstart = () => {
+        if (id === sid) {
+          setState('speak');
+          if (btnEl) {
+            btnEl.classList.add('speaking');
+            btnEl.innerHTML = `⏹ <span>${t('stopListenSol')}</span>`;
+          }
+        }
+      };
+      u.onend = u.onerror = () => {
+        if (id === sid) {
+          setState('idle');
+          resetActiveTtsBtn();
+        }
+      };
+      window.speechSynthesis.speak(u);
+    }
+
+    function toggleReadAloud(text, btnEl = null) {
+      // If clicking the currently speaking button, stop reading immediately
+      if (btnEl && activeTtsBtn === btnEl && (st === 'speak' || window.speechSynthesis?.speaking)) {
+        stopSpeak();
+        return;
+      }
+      const c = sanitizeForSpeech(text);
+      if (!c) return;
+      stopSpeak();
+      activeTtsBtn = btnEl;
+      if (btnEl) {
+        btnEl.classList.add('speaking');
+        btnEl.innerHTML = `⏹ <span>${t('stopListenSol')}</span>`;
+      }
+      const id = sid;
+      // Call browser speechSynthesis synchronously inside user tap so iOS Safari never blocks it
+      speakWithBrowserTTS(c, id, btnEl);
+    }
+
+    async function speak(text) {
+      const c = sanitizeForSpeech(text);
       if (!c) return;
       stopSpeak();
       const id = sid;
-      try {
-        audio();
-        const body = {
-          text: c,
-          voice: S.voice || null,
-          rate: (S.rate >= 0 ? '+' : '') + S.rate + '%',
-          pitch: '+0Hz'
-        };
-        const r = await api('/api/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        });
-        const buf = await ac.decodeAudioData(await r.arrayBuffer());
-        if (id !== sid) return;
-        const s = ac.createBufferSource();
-        s.buffer = buf;
-        s.connect(an);
-        src = s;
-        setState('speak');
-        await new Promise(res => { s.onended = res; s.start(); });
-        if (id === sid) { src = null; setState('idle'); }
-      } catch (e) {
-        if (id !== sid) return;
-        src = null;
-        if (!window.speechSynthesis) { setState('idle'); return; }
-        const u = new SpeechSynthesisUtterance(c);
-        u.lang = /[\u0600-\u06FF]/.test(c) ? 'ar-SA' : 'en-US';
-        u.rate = 1 + S.rate / 100;
-        u.onstart = () => { if (id === sid) setState('speak'); };
-        u.onend = u.onerror = () => { if (id === sid) setState('idle'); };
-        speechSynthesis.speak(u);
+      speakWithBrowserTTS(c, id, null);
+    }
+
+    function readLastMessage(btnEl = null) {
+      const aiBodies = $$('#msgs .m.ai .md-rich');
+      if (!aiBodies.length) {
+        toast('لا توجد إجابة لقراءتها بعد', 1);
+        return;
       }
+      const lastBody = aiBodies[aiBodies.length - 1];
+      toggleReadAloud(lastBody.innerText, btnEl);
     }
 
     function testVoice() { audio(); speak(t('tv')); }
@@ -2259,12 +2492,11 @@
       try { rec.start(); setState('listen'); } catch { rec = null; }
     }
 
-    /* ===== Smart Financial Intent Detector + Response Style Tiers ===== */
+    /* ===== Smart Financial Intent Detector + Truly Simplified Mode ===== */
     function isFinancialOrBusinessQuery(text, hasFileContext = false) {
       if (hasFileContext) return true;
       const q = String(text || '').toLowerCase();
       const patterns = [
-        // Arabic financial/business terms
         'مالي', 'مالية', 'المالية', 'محاسب', 'محاسبة', 'ميزانية', 'أرباح', 'ارباح', 'ربح', 'خسارة', 'خسائر',
         'تكلفة', 'تكاليف', 'مصاريف', 'مصروف', 'إيراد', 'ايراد', 'مبيعات', 'تسعير', 'سعر', 'هامش',
         'سيولة', 'تدفق', 'نقد', 'ديون', 'ذمم', 'مخزون', 'بضاعة', 'رأس مال', 'راس مال', 'استثمار',
@@ -2290,6 +2522,7 @@
     function buildPromptWithStyle(rawUserText, tier, isFinancial, isSolutionsReq = false) {
       const flexRule = `[تعليمات النظام للعرض والمرونة:
 - تعامل بمرونة تامة مع أي ملف أو أرقام متوفرة مهما اختلف ترتيب الأعمدة أو المسميات، ولا ترفض أي ملف أو تذكر رموزاً تقنية مثل insufficient_numeric_data أو needs_review.
+- إذا ولّدت أسئلة إيضاحية، اجعلها حصراً عن بيانات مفقودة غير موجودة في الملفات المرفوعة أو التقرير المالي، ولا تكرر أي سؤال سبق طرحه.
 - نظّم الإجابة بعناوين واضحة وجداول مرتبة ونقاط نظيفة بدون رموز عشوائية.]`;
 
       if (!isFinancial) {
@@ -2297,11 +2530,21 @@
       }
 
       if (isSolutionsReq) {
-        return `${rawUserText}\n\n${flexRule}\n[المطلوب: قدّم خطة حلول مالية وتجارية عملية ومرتبة قابلة للتنفيذ الفوري تناسب واقع السوق، مع خطوات واضحة والأثر المتوقع لكل حل.]`;
+        return `${rawUserText}\n\n${flexRule}\n[المطلوب: قدّم خطة حلول مالية وتجارية عملية ومرتبة قابلة للتنفيذ الفوري تناسب واقع السوق، بلغة واضحة وبسيطة مع خطوات عملية والأثر المتوقع لكل حل.]`;
       }
 
       const tierDirectives = {
-        simple: `[أسلوب الإجابة المطلوب: إجابة مبسطة جداً وواضحة بلغة يومية يفهمها أي صاحب عمل مهما كانت خلفيته التعليمية، بدون مصطلحات محاسبية معقدة أو إنجليزية غير مشروحة، مع أمثلة عملية مباشرة.]`,
+        simple: `[قواعد إلزامية لأسلوب "مبسطة للجميع" — يُمنع مخالفتها:
+1. اكتب بلغة عربية بسيطة جداً وواضحة يفهمها أي صاحب مشروع غير محاسب (كأنك تشرح لصاحب محل أو مطعم في جلسة ودية).
+2. يُمنع منعاً باتاً كتابة أي مصطلح أو اختصار إنجليزي أو محاسبي معقد (ممنوع: COGS, OPEX, EBITDA, ROI, KPI, Gross Margin, Liquidity).
+3. استبدل كل مصطلح محاسبي بكلمات يومية مفهومة:
+   - بدل "الإيرادات" اكتب: "مجموع الفلوس اللي دخلت من المبيعات".
+   - بدل "تكلفة البضاعة المباعة" اكتب: "كلفة شراء البضاعة والمواد الأولية".
+   - بدل "المصاريف التشغيلية" اكتب: "مصاريف الشغل اليومية (إيجار، رواتب، كهرباء، نقل)".
+   - بدل "صافي الربح" اكتب: "الربح الصافي اللي يبقى بيدك بعد كل المصاريف".
+   - بدل "نقطة التعادل" اكتب: "المبلغ اللي لازم تبيعه حتى تغطي مصاريفك بدون خسارة".
+4. ابدأ الإجابة دائماً بفقرة قصيرة بعنوان "الخلاصة بـ 3 أسطر" تجيب عن: هل المشروع يربح أم يخسر؟ أين تذهب الفلوس؟ وما أهم خطوة تسويها هالأسبوع؟
+5. اجعل كل نقطة قصيرة ومباشرة (سطر إلى سطرين فقط) مع أرقام واضحة بدون تعقيد.]`,
         detailed: `[أسلوب الإجابة المطلوب: إجابة مالية وتجارية دقيقة ومفصلة تشمل الأرقام، النسب المالية، الهوامش، تحليل التكاليف والسيولة، والمؤشرات الاحترافية في جداول منظمة.]`,
         concise: `[أسلوب الإجابة المطلوب: إجابة مالية وتجارية دقيقة ومختصرة جداً — أعطِ زبدة الأرقام والمؤشرات الحاسمة والاستنتاج الفوري في نقاط مركزة وسريعة دون إطالة.]`
       };
@@ -2309,11 +2552,12 @@
       return `${rawUserText}\n\n${flexRule}\n${tierDirectives[tier] || tierDirectives.simple}`;
     }
 
-    /* ===== Clean Markdown & Technical Leak Sanitizer ===== */
+    /* ===== Clean Markdown, Jargon Simplifier & Technical Leak Sanitizer ===== */
     function cleanLeaked(str) {
       let out = String(str || '')
         .replace(/\[Formatting rule:[\s\S]*?\]\s*/gi, '')
         .replace(/\[تعليمات النظام للعرض والمرونة:[\s\S]*?\]\s*/gi, '')
+        .replace(/\[قواعد إلزامية لأسلوب[\s\S]*?\]\s*/gi, '')
         .replace(/\[أسلوب الإجابة المطلوب:[\s\S]*?\]\s*/gi, '')
         .replace(/\[المطلوب:[\s\S]*?\]\s*/gi, '')
         .replace(/`?(insufficient_numeric_data|needs_review|PRIOR_REPORTS_HISTORY\s*:?\s*\[\])`?/gi, '')
@@ -2323,8 +2567,22 @@
       return out.trim();
     }
 
-    function renderMarkdownHTML(rawText) {
-      const cleaned = cleanLeaked(rawText).replace(/\n{3,}/g, '\n\n').trim();
+    function simplifyPlainArabicText(text) {
+      return String(text || '')
+        .replace(/\bCOGS\b/gi, 'كلفة البضاعة والمواد')
+        .replace(/\bOPEX\b/gi, 'المصاريف اليومية (إيجار ورواتب)')
+        .replace(/\bEBITDA\b/gi, 'الربح التشغيلي')
+        .replace(/\bROI\b/gi, 'نسبة عائد رأس المال')
+        .replace(/\bKPIs?\b/gi, 'مؤشرات الأداء')
+        .replace(/\bGross Margin\b/gi, 'هامش الربح الإجمالي')
+        .replace(/\bNet Profit\b/gi, 'الربح الصافي');
+    }
+
+    function renderMarkdownHTML(rawText, forceSimple = false) {
+      let cleaned = cleanLeaked(rawText).replace(/\n{3,}/g, '\n\n').trim();
+      if (forceSimple || (S.finTier || 'simple') === 'simple') {
+        cleaned = simplifyPlainArabicText(cleaned);
+      }
       if (window.marked && window.DOMPurify) {
         marked.setOptions({ breaks: true, gfm: true });
         return DOMPurify.sanitize(marked.parse(cleaned));
@@ -2342,22 +2600,44 @@
       return 'pdf';
     }
 
-    function exportElementContent(containerEl, format = 'auto', baseFilename = 'LOGOS_Report') {
+    function appendDirectDownloadCard(targetContainer, filename, url, sizeBytes, extLabel) {
+      if (!targetContainer) return;
+      const existing = targetContainer.querySelector('.generated-export-card');
+      if (existing) existing.remove();
+      const fc = el('div', 'fcard g generated-export-card');
+      const fm = el('div', 'fmeta');
+      const fi = el('div', 'finfo');
+      fi.append(
+        el('div', 'fname', filename),
+        el('div', 'fsub', `${extLabel} · جاهز للفتح أو الحفظ`)
+      );
+      fm.append(el('span', '', extLabel === 'EXCEL' ? '📊' : extLabel === 'WORD' ? '📘' : '📕'), fi);
+      const dlBtn = el('a', 'fdl', '⬇ فتح / تحميل');
+      dlBtn.href = url;
+      dlBtn.download = filename;
+      dlBtn.target = '_blank';
+      dlBtn.rel = 'noopener';
+      fc.append(fm, dlBtn);
+      targetContainer.append(fc);
+    }
+
+    function exportElementContent(containerEl, format = 'auto', baseFilename = 'LOGOS_Report', cardParentEl = null) {
       if (!containerEl) return;
       const chosen = format === 'auto' ? detectBestExportFormat(containerEl) : format;
       const projName = (activeWorkspace?.name || generalContextProject?.name || 'LOGOS').replace(/[^\w\u0600-\u06FF-]+/g, '_');
       const fileBase = `${projName}_${baseFilename}_${new Date().toISOString().slice(0, 10)}`;
+      const hostForCard = cardParentEl || containerEl.parentElement;
 
       if (chosen === 'xlsx') {
-        exportToExcel(containerEl, fileBase + '.xlsx');
+        exportToExcel(containerEl, fileBase + '.xlsx', hostForCard);
       } else if (chosen === 'docx') {
-        exportToWord(containerEl, fileBase + '.doc');
+        exportToWord(containerEl, fileBase + '.doc', hostForCard);
       } else {
-        exportToStyledPdf(containerEl, fileBase + '.pdf');
+        exportToStyledPdf(containerEl, fileBase + '.pdf', hostForCard);
       }
     }
 
-    function exportToExcel(containerEl, filename) {
+    function exportToExcel(containerEl, filename, hostForCard = null) {
       if (!window.XLSX) {
         toast('مكتبة Excel قيد التحميل...', 1);
         return;
@@ -2374,11 +2654,20 @@
         const ws = XLSX.utils.aoa_to_sheet([['LOGOS / R.A.M.I Financial & Business Report'], ...lines]);
         XLSX.utils.book_append_sheet(wb, ws, 'Summary');
       }
-      XLSX.writeFile(wb, filename);
-      toast('✓ تم تصدير ملف Excel: ' + filename);
+      const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      appendDirectDownloadCard(hostForCard, filename, url, blob.size, 'EXCEL');
+      toast('✓ تم تجهيز ملف Excel: ' + filename);
     }
 
-    function exportToWord(containerEl, filename) {
+    function exportToWord(containerEl, filename, hostForCard = null) {
       const dir = S.lang === 'ar' ? 'rtl' : 'ltr';
       const title = activeWorkspace?.name || generalContextProject?.name || 'LOGOS / R.A.M.I Report';
       const htmlDoc = `
@@ -2404,14 +2693,21 @@
       const a = document.createElement('a');
       a.href = url;
       a.download = filename;
+      document.body.appendChild(a);
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast('✓ تم تصدير مستند Word: ' + filename);
+      a.remove();
+      appendDirectDownloadCard(hostForCard, filename, url, blob.size, 'WORD');
+      toast('✓ تم تجهيز مستند Word: ' + filename);
     }
 
-    function exportToStyledPdf(containerEl, filename) {
+    async function exportToStyledPdf(containerEl, filename, hostForCard = null) {
       const dir = S.lang === 'ar' ? 'rtl' : 'ltr';
       const title = activeWorkspace?.name || generalContextProject?.name || 'LOGOS / R.A.M.I Intelligence';
+
+      // Mount offscreen in DOM so html2canvas renders real painted layout on iOS Safari & Android
+      const mountHost = document.createElement('div');
+      mountHost.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;color:#0f172a;z-index:-1;pointer-events:none;';
+
       const wrapper = document.createElement('div');
       wrapper.style.cssText = `
         direction: ${dir};
@@ -2419,10 +2715,11 @@
         background: #ffffff;
         color: #0f172a;
         padding: 24px;
-        line-height: 1.7;
+        line-height: 1.75;
+        width: 794px;
       `;
       wrapper.innerHTML = `
-        <div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:18px 22px;border-radius:12px;margin-bottom:18px;border-bottom:4px solid #38bdf8;">
+        <div style="background:#0f172a;color:#ffffff;padding:18px 22px;border-radius:12px;margin-bottom:18px;border-bottom:4px solid #38bdf8;">
           <div style="font-size:20px;font-weight:800;letter-spacing:2px;color:#38bdf8;">LOGOS — R.A.M.I</div>
           <div style="font-size:15px;font-weight:700;margin-top:4px;">${title}</div>
           <div style="font-size:12px;color:#94a3b8;margin-top:2px;">${new Date().toLocaleString()}</div>
@@ -2445,21 +2742,44 @@
         stEl.style.color = '#b45309';
       });
 
-      if (window.html2pdf) {
-        html2pdf().set({
-          margin: 10,
-          filename: filename,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        }).from(wrapper).save();
-        toast('✓ جاري تحميل التقرير بصيغة PDF...');
-      } else {
-        const built = buildPdfBlob(containerEl.innerText, 'executive');
-        const a = document.createElement('a');
-        a.href = built.url;
-        a.download = filename;
-        a.click();
+      mountHost.appendChild(wrapper);
+      document.body.appendChild(mountHost);
+
+      try {
+        if (window.html2pdf) {
+          toast('⏳ جاري تجهيز ملف PDF...');
+          await new Promise(r => setTimeout(r, 140));
+          const pdfBlob = await html2pdf().set({
+            margin: 10,
+            filename: filename,
+            image: { type: 'jpeg', quality: 0.96 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          }).from(wrapper).outputPdf('blob');
+
+          const url = URL.createObjectURL(pdfBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          appendDirectDownloadCard(hostForCard, filename, url, pdfBlob.size, 'PDF');
+          toast('✓ تم تجهيز ملف PDF بنجاح');
+        } else {
+          const built = buildPdfBlob(containerEl.innerText, 'executive');
+          const a = document.createElement('a');
+          a.href = built.url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          appendDirectDownloadCard(hostForCard, filename, built.url, built.size, 'PDF');
+        }
+      } catch (err) {
+        toast('تعذر إنشاء PDF: ' + err.message, 1);
+      } finally {
+        mountHost.remove();
       }
     }
 
@@ -2506,7 +2826,7 @@
       return { reply, fileObj };
     }
 
-    /* ===== Fullscreen Solutions Modal Controls ===== */
+    /* ===== Fullscreen Single-Message Reader Modal Controls ===== */
     function openFullscreenSolutions(htmlContent) {
       $('#fsSolutionsBody').innerHTML = htmlContent;
       $('#fsSolutionsModal').classList.add('open');
@@ -2517,9 +2837,8 @@
       stopSpeak();
     }
 
-    function speakFullscreen() {
-      audio();
-      speak($('#fsSolutionsBody').innerText);
+    function speakFullscreen(btnEl = null) {
+      toggleReadAloud($('#fsSolutionsBody').innerText, btnEl);
     }
 
     /* ===== General Chat Quick Tips & Project Context ===== */
@@ -2609,11 +2928,28 @@
     inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
     const scr = () => requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
 
+    function buildAiTopToolbar(contentEl) {
+      const bar = el('div', 'ai-msg-toolbar');
+      const ttsBtn = el('button', 'tts-pill');
+      ttsBtn.type = 'button';
+      ttsBtn.innerHTML = `🔊 <span>${t('listenSol')}</span>`;
+      ttsBtn.onclick = () => toggleReadAloud(contentEl.innerText, ttsBtn);
+
+      const fsBtn = el('button', 'rp', '⛶ ' + t('fullscreenBtn'));
+      fsBtn.type = 'button';
+      fsBtn.onclick = () => openFullscreenSolutions(contentEl.innerHTML);
+
+      bar.append(ttsBtn, fsBtn);
+      return bar;
+    }
+
     function addMsg(role, txt) {
       const m = el('div', 'm ' + role), b = el('div', 'bub');
       b.dir = 'auto';
       if (role === 'ai' && txt) {
-        b.innerHTML = renderMarkdownHTML(txt);
+        const contentBox = el('div', 'md-rich');
+        contentBox.innerHTML = renderMarkdownHTML(txt);
+        b.append(buildAiTopToolbar(contentBox), contentBox);
       } else {
         b.textContent = txt;
       }
@@ -2640,6 +2976,7 @@
       const isFinancial = overrideOptions?.isFinancial ?? isFinancialOrBusinessQuery(rawTxt, !!overrideOptions?.hasFile);
       const chosenTier = overrideOptions?.tier ?? (S.finTier || 'simple');
       const isSolutionsReq = !!overrideOptions?.isSolutionsReq;
+      const isFinalReportReq = !!overrideOptions?.isFinalReportReq;
       const displayUserText = overrideOptions?.displayText ?? rawTxt;
 
       stopSpeak();
@@ -2676,11 +3013,25 @@
         const { reply, fileObj } = extractDeliverable(d, rawTxt);
         d._cleanReply = reply;
         d._fileObj = fileObj;
-        d._meta = { rawTxt, isFinancial, tier: chosenTier, isSolutionsReq };
+        d._meta = { rawTxt, isFinancial, tier: chosenTier, isSolutionsReq, isFinalReportReq };
         H.push({ role: 'user', content: displayUserText }, { role: 'assistant', content: reply || '' });
         fill(m, d);
         setChips(d.agents_used || []);
         setState('idle');
+
+        // If this was a Final Report request in Project Mode, save it into Project Final Reports & render export options
+        if (isFinalReportReq && activeWorkspace && reply) {
+          saveLocalFinalReport(activeWorkspace.id, {
+            report_title: `التقرير المالي المتكامل — ${activeWorkspace.name}`,
+            executive_report: reply,
+            created_at: new Date().toISOString(),
+            clarifying_questions: []
+          });
+          if (wsOverviewData) {
+            renderWorkspaceReports(wsOverviewData.reports || []);
+          }
+        }
+
         if (S.speak) speak(reply);
       } catch (e) {
         setChips();
@@ -2701,11 +3052,18 @@
 
     function fill(m, d) {
       const reply = d._cleanReply != null ? d._cleanReply : (d.reply || '');
-      const meta = d._meta || { rawTxt: '', isFinancial: isFinancialOrBusinessQuery(reply), tier: S.finTier || 'simple', isSolutionsReq: false };
+      const meta = d._meta || { rawTxt: '', isFinancial: isFinancialOrBusinessQuery(reply), tier: S.finTier || 'simple', isSolutionsReq: false, isFinalReportReq: false };
       const bub = m.firstChild;
       bub.innerHTML = '';
 
-      // 1. If Financial/Business Query: Show the 3 Answer Style Switcher Chips on top of the answer!
+      // 1. Render Clean Formatted Markdown Content
+      const contentBox = el('div', 'md-rich');
+      contentBox.innerHTML = renderMarkdownHTML(reply, meta.tier === 'simple');
+
+      // 2. Always show Prominent Voice Reader + Enlarge Button at top of every AI message (General Chat & Project Chat)
+      bub.append(buildAiTopToolbar(contentBox));
+
+      // 3. If Financial/Business Query: Show the 3 Answer Style Switcher Chips
       if (meta.isFinancial && !meta.isSolutionsReq) {
         const tierBar = el('div', 'fin-tier-bar');
         const tiers = [
@@ -2731,16 +3089,13 @@
         bub.append(tierBar);
       }
 
-      // 2. Render Clean Formatted Markdown Content (Zero Raw Asterisks or Broken Tables)
-      const contentBox = el('div', 'md-rich');
-      contentBox.innerHTML = renderMarkdownHTML(reply);
       bub.append(contentBox);
 
-      // 3. If Financial/Business Answer: Add "Show Financial & Commercial Solutions" CTA + Smart File Exports (in Project Mode)
-      if (meta.isFinancial) {
+      // 4. If Financial/Business Answer or Final Report: Show Solutions CTA + Direct PDF/Excel/Word Export Buttons
+      if (meta.isFinancial || meta.isFinalReportReq) {
         const solWrap = el('div', 'solutions-action-wrap');
 
-        if (!meta.isSolutionsReq) {
+        if (!meta.isSolutionsReq && !meta.isFinalReportReq) {
           const solBtn = el('button', 'solutions-cta', t('getSolutionsBtn'));
           solBtn.type = 'button';
           solBtn.onclick = () => {
@@ -2758,19 +3113,19 @@
           solWrap.append(solBtn);
         }
 
-        // In Project Mode: Show Smart File Export buttons (Auto, PDF, Excel, Word)
-        if (activeWorkspace) {
+        // Export strip (Available in Project Mode and on Final Reports)
+        if (activeWorkspace || meta.isFinalReportReq) {
           const expBar = el('div', 'export-strip');
           expBar.append(el('span', 'mut', S.lang === 'ar' ? 'تصدير التقرير:' : 'Export:'));
           [
-            ['auto', '✨ ' + t('exportBest')],
             ['pdf', '📕 ' + t('exportPdf')],
             ['xlsx', '📊 ' + t('exportXlsx')],
-            ['docx', '📘 ' + t('exportDocx')]
+            ['docx', '📘 ' + t('exportDocx')],
+            ['auto', '✨ ' + t('exportBest')]
           ].forEach(([fmtKey, fmtLabel]) => {
             const eb = el('button', 'exp-btn', fmtLabel);
             eb.type = 'button';
-            eb.onclick = () => exportElementContent(contentBox, fmtKey, meta.isSolutionsReq ? 'Solutions' : 'Analysis');
+            eb.onclick = () => exportElementContent(contentBox, fmtKey, meta.isFinalReportReq ? 'Final_Report' : 'Analysis', solWrap);
             expBar.append(eb);
           });
           solWrap.append(expBar);
@@ -2779,7 +3134,7 @@
         bub.append(solWrap);
       }
 
-      // 4. Backend-generated file attachment card if returned
+      // 5. Backend-generated file attachment card if returned
       if (d._fileObj) {
         const fo = d._fileObj, ext = fo.filename.split('.').pop().toLowerCase();
         const fc = el('div', 'fcard g'), fm = el('div', 'fmeta'), fi = el('div', 'finfo');
@@ -2794,7 +3149,7 @@
         m.append(fc);
       }
 
-      // 5. Specialist steps (collapsed by default for clean look, expandable on tap)
+      // 6. Specialist steps
       (d.steps || []).forEach(s => {
         const a = AG.find(x => x[0] === s.agent) || ['', '•', s.agent, s.agent];
         const agentDisplayName = S.lang === 'ar' ? a[3] : a[2];
@@ -2806,7 +3161,7 @@
         m.append(c);
       });
 
-      // 6. Footer Bar: Voice Read-Aloud Button + Fullscreen Button (in General Chat)
+      // 7. Footer Bar: Saved Badge + Bottom Audio Reader Button
       const f = el('div', 'foot');
       if ((d.agents_used || []).includes('workspaces')) {
         f.append(el('span', 'badge', '✓ ' + t('saved')));
@@ -2815,17 +3170,149 @@
 
       const readBtn = el('button', 'rp', '🔊 ' + t('listenSol'));
       readBtn.type = 'button';
-      readBtn.onclick = () => { audio(); speak(contentBox.innerText); };
+      readBtn.onclick = () => toggleReadAloud(contentBox.innerText, readBtn);
       f.append(readBtn);
 
-      if (!activeWorkspace) {
-        const fsBtn = el('button', 'rp', '⛶ ' + t('fullscreenBtn'));
-        fsBtn.type = 'button';
-        fsBtn.onclick = () => openFullscreenSolutions(contentBox.innerHTML);
-        f.append(fsBtn);
-      }
-
       m.append(f);
+    }
+
+    /* ===== Direct Zero-AI Clarifying Question Storage & Smart Filter ===== */
+    function normalizeArText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[^\w\u0600-\u06FF\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function getProjectClarifications(wsId) {
+      if (!wsId) return {};
+      try {
+        return JSON.parse(localStorage.getItem(`logos_clarifications_${wsId}`) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveProjectClarificationAnswer(wsId, questionText, answerText) {
+      if (!wsId) return;
+      const store = getProjectClarifications(wsId);
+      const normKey = normalizeArText(questionText);
+      store[normKey] = {
+        question: questionText.trim(),
+        answer: answerText.trim(),
+        timestamp: Date.now()
+      };
+      try {
+        localStorage.setItem(`logos_clarifications_${wsId}`, JSON.stringify(store));
+      } catch {}
+    }
+
+    function getProjectFileSnippets(wsId) {
+      if (!wsId) return '';
+      try {
+        return localStorage.getItem(`logos_file_snippets_${wsId}`) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function appendProjectFileSnippet(wsId, filename, snippet) {
+      if (!wsId || !snippet) return;
+      try {
+        const prev = getProjectFileSnippets(wsId);
+        const combined = `${prev}\n--- ${filename} ---\n${snippet}`.slice(-12000);
+        localStorage.setItem(`logos_file_snippets_${wsId}`, combined);
+      } catch {}
+    }
+
+    function getLocalFinalReports(wsId) {
+      if (!wsId) return [];
+      try {
+        return JSON.parse(localStorage.getItem(`logos_saved_reports_${wsId}`) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalFinalReport(wsId, reportObj) {
+      if (!wsId) return;
+      const list = getLocalFinalReports(wsId);
+      list.unshift(reportObj);
+      try {
+        localStorage.setItem(`logos_saved_reports_${wsId}`, JSON.stringify(list.slice(0, 15)));
+      } catch {}
+    }
+
+    function areQuestionsSimilar(q1, q2) {
+      const n1 = normalizeArText(q1);
+      const n2 = normalizeArText(q2);
+      if (!n1 || !n2) return false;
+      if (n1 === n2 || n1.includes(n2) || n2.includes(n1)) return true;
+      const w1 = new Set(n1.split(' ').filter(w => w.length > 2));
+      const w2 = new Set(n2.split(' ').filter(w => w.length > 2));
+      if (!w1.size || !w2.size) return false;
+      let overlap = 0;
+      w1.forEach(w => { if (w2.has(w)) overlap++; });
+      return (overlap / Math.min(w1.size, w2.size)) >= 0.72;
+    }
+
+    function isQuestionAlreadyCoveredInData(questionText, reportText, fileSnippets) {
+      const normQ = normalizeArText(questionText);
+      const corpus = normalizeArText(`${reportText || ''}\n${fileSnippets || ''}`);
+      if (!corpus) return false;
+
+      // Key financial topics: if the topic appears in the report/files with an actual number, and isn't marked missing
+      const topicChecks = [
+        { keys: ['اجمالي الايرادات', 'مجموع الايرادات', 'اجمالي المبيعات', 'مجموع المبيعات'], pattern: /(اجمالي الايرادات|مجموع الايرادات|اجمالي المبيعات|مجموع المبيعات)[^\n]{0,40}\d{2,}/ },
+        { keys: ['تكلفه البضاعه المباعه', 'تكلفه البضائع المباعه', 'cogs'], pattern: /(تكلفه البضاعه المباعه|تكلفه البضائع المباعه|cogs)[^\n]{0,40}\d{2,}/ },
+        { keys: ['مصروفات التشغيل', 'المصاريف التشغيليه', 'opex'], pattern: /(مصروفات التشغيل|المصاريف التشغيليه|opex)[^\n]{0,40}\d{2,}/ },
+        { keys: ['صافي الربح', 'صافي الخساره'], pattern: /(صافي الربح|صافي الخساره)[^\n]{0,40}\d{2,}/ },
+        { keys: ['قيمه المخزون', 'رصيد المخزون'], pattern: /(قيمه المخزون|رصيد المخزون)[^\n]{0,40}\d{2,}/ },
+        { keys: ['الايجار الشهري', 'قيمه الايجار'], pattern: /(الايجار الشهري|قيمه الايجار)[^\n]{0,40}\d{2,}/ },
+        { keys: ['مجموع الرواتب', 'رواتب الموظفين'], pattern: /(مجموع الرواتب|رواتب الموظفين)[^\n]{0,40}\d{2,}/ }
+      ];
+
+      for (const item of topicChecks) {
+        if (item.keys.some(k => normQ.includes(k))) {
+          const match = corpus.match(item.pattern);
+          if (match && !/(غير متوفر|مفقود|غير محدد|ناقص|لا يوجد)/.test(match[0])) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function filterSmartClarifyingQuestions(reports, wsId) {
+      const savedAnswers = getProjectClarifications(wsId);
+      const savedList = Object.values(savedAnswers);
+      const fileSnippets = getProjectFileSnippets(wsId);
+      const combinedReportText = (reports || []).map(r => r.executive_report || '').join('\n');
+
+      const allRaw = [];
+      (reports || []).forEach(r => {
+        (r.clarifying_questions || []).forEach(q => {
+          if (q && typeof q === 'string' && q.trim()) allRaw.push(q.trim());
+        });
+      });
+
+      const uniqueUnanswered = [];
+      for (const q of allRaw) {
+        // 1. Skip if already answered
+        if (savedList.some(item => areQuestionsSimilar(q, item.question))) continue;
+        // 2. Skip if duplicate of another question in the queue
+        if (uniqueUnanswered.some(existing => areQuestionsSimilar(q, existing))) continue;
+        // 3. Skip if already answered/present in financial report or uploaded files
+        if (isQuestionAlreadyCoveredInData(q, combinedReportText, fileSnippets)) continue;
+
+        uniqueUnanswered.push(q);
+      }
+      return uniqueUnanswered;
     }
 
     /* ===== Company Workspaces (Project) Navigation & Views ===== */
@@ -2855,6 +3342,7 @@
       generalContextProject = ws;
       updateTopModeUI('project');
       $('#wsActiveBar').hidden = false;
+      applyProjectBarCollapseUI();
       $('#generalAdvisorStrip').hidden = true;
       $('#wsActiveTitle').textContent = ws.name;
       const secLabel = SECTOR_NAMES[ws.industry] || ws.industry || 'عام';
@@ -2918,41 +3406,114 @@
       });
     }
 
-    function renderWorkspaceReports(reports) {
+    function renderWorkspaceReports(backendReports) {
       const clarifyBox = $('#wsClarifyBox');
       const repList = $('#wsReportsList');
       clarifyBox.innerHTML = '';
       repList.innerHTML = '';
 
-      if (!reports.length) {
+      const wsId = activeWorkspace?.id;
+      const localReports = getLocalFinalReports(wsId);
+      const allReports = [...localReports, ...(backendReports || [])];
+
+      // 1. Direct Zero-AI Clarifying Question Wizard (Filtered: Not in financial report, Not repeated)
+      if (wsId) {
+        const pendingQuestions = filterSmartClarifyingQuestions(allReports, wsId);
+        const savedAnswersMap = getProjectClarifications(wsId);
+        const savedAnswersList = Object.values(savedAnswersMap);
+
+        if (pendingQuestions.length > 0 || savedAnswersList.length > 0) {
+          const cCard = el('div', 'clarify-card');
+          const headerRow = el('div', '');
+          headerRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;';
+          headerRow.append(
+            el('h3', '', '❓ استكمال البيانات الناقصة للتقرير المالي (حفظ مباشر بدون انتظار)'),
+            el('span', 'tag', `تم حفظ ${savedAnswersList.length} إجابات`)
+          );
+          cCard.append(headerRow);
+
+          if (pendingQuestions.length > 0) {
+            const currentQ = pendingQuestions[0];
+            const wizardBox = el('div', 'clarify-wizard-box');
+            const progressBadge = el('div', 'mut', `السؤال المتبقي 1 من ${pendingQuestions.length} (غير موجود في الملفات المرفوعة):`);
+            const qTitle = el('div', '', currentQ);
+            qTitle.style.cssText = 'font-size:16px;font-weight:800;color:#ffffff;';
+
+            const inputRow = el('div', 'clarify-input-row');
+            const ansInput = el('input', 'clarify-direct-input');
+            ansInput.type = 'text';
+            ansInput.dir = 'auto';
+            ansInput.placeholder = 'اكتب الإجابة هنا مباشرة ثم اضغط حفظ...';
+
+            const saveNextBtn = el('button', 'b g', 'حفظ والانتقال للسؤال التالي ➔');
+            saveNextBtn.type = 'button';
+            saveNextBtn.style.cssText = 'border-color:var(--emerald);color:#6ee7b7;background:rgba(16,185,129,0.16);';
+
+            const handleDirectSave = () => {
+              const val = ansInput.value.trim();
+              if (!val) {
+                ansInput.focus();
+                return;
+              }
+              // Store directly in localStorage WITHOUT calling AI / without any thinking delay
+              saveProjectClarificationAnswer(wsId, currentQ, val);
+              toast('✓ تم حفظ الإجابة والانتقال للسؤال التالي');
+              renderWorkspaceReports(backendReports);
+            };
+
+            saveNextBtn.onclick = handleDirectSave;
+            ansInput.onkeydown = e => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleDirectSave();
+              }
+            };
+
+            inputRow.append(ansInput, saveNextBtn);
+            wizardBox.append(progressBadge, qTitle, inputRow);
+            cCard.append(wizardBox);
+            setTimeout(() => ansInput.focus(), 50);
+          } else {
+            const doneBanner = el('div', 'clarify-wizard-box');
+            doneBanner.style.borderColor = 'var(--emerald)';
+            doneBanner.append(
+              el('div', '', `✅ اكتملت جميع الأسئلة الإيضاحية (${savedAnswersList.length} إجابات محفوظة وجاهزة).`)
+            );
+            cCard.append(doneBanner);
+          }
+
+          if (savedAnswersList.length > 0) {
+            const buildFullBtn = el('button', 'solutions-cta', '✨ إعداد التقرير المالي المتكامل الآن (بالملفات + الإجابات المحفوظة)');
+            buildFullBtn.type = 'button';
+            buildFullBtn.onclick = () => generateProjectFinalReport();
+            cCard.append(buildFullBtn);
+
+            const detailsSaved = el('details', 'card g');
+            detailsSaved.append(el('summary', '', `📋 عرض الإجابات المحفوظة (${savedAnswersList.length})`));
+            const listWrap = el('div', '');
+            listWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:8px;';
+            savedAnswersList.forEach(item => {
+              const row = el('div', 'saved-qa-item');
+              row.append(
+                el('strong', '', '• ' + item.question),
+                el('span', '', 'الإجابة المحفوظة: ' + item.answer)
+              );
+              listWrap.append(row);
+            });
+            detailsSaved.append(listWrap);
+            cCard.append(detailsSaved);
+          }
+
+          clarifyBox.append(cCard);
+        }
+      }
+
+      if (!allReports.length) {
         repList.append(el('div', 'panel-card g', t('noReportsYet')));
         return;
       }
 
-      const latest = reports[0];
-      const questions = latest.clarifying_questions || [];
-      if (questions.length) {
-        const cCard = el('div', 'clarify-card');
-        cCard.append(el('h3', '', '❓ أسئلة استيضاحية من المستشار لاستكمال دقة التحليل'));
-        questions.forEach(q => {
-          const qRow = el('div', 'clarify-row');
-          qRow.append(el('span', '', q));
-          const ansBtn = el('button', 'b g', 'أجب في المحادثة');
-          ansBtn.style.minHeight = '38px';
-          ansBtn.style.borderColor = 'var(--gold)';
-          ansBtn.style.color = 'var(--gold)';
-          ansBtn.onclick = () => {
-            setWsTab('chat');
-            inp.value = `إجابة على سؤالك الاستيضاحي ("${q}"):\n`;
-            inp.focus();
-          };
-          qRow.append(ansBtn);
-          cCard.append(qRow);
-        });
-        clarifyBox.append(cCard);
-      }
-
-      reports.forEach(rep => {
+      allReports.forEach(rep => {
         const card = el('div', 'panel-card g');
         const bodyDiv = el('div', 'md-rich');
         bodyDiv.innerHTML = renderMarkdownHTML(rep.executive_report || '');
@@ -2960,14 +3521,14 @@
         const expBar = el('div', 'export-strip');
         expBar.append(el('span', 'mut', 'تحميل التقرير النهائي:'));
         [
-          ['auto', '✨ ' + t('exportBest')],
           ['pdf', '📕 ' + t('exportPdf')],
           ['xlsx', '📊 ' + t('exportXlsx')],
-          ['docx', '📘 ' + t('exportDocx')]
+          ['docx', '📘 ' + t('exportDocx')],
+          ['auto', '✨ ' + t('exportBest')]
         ].forEach(([fmtKey, fmtLabel]) => {
           const eb = el('button', 'exp-btn', fmtLabel);
           eb.type = 'button';
-          eb.onclick = () => exportElementContent(bodyDiv, fmtKey, 'Final_Report');
+          eb.onclick = () => exportElementContent(bodyDiv, fmtKey, 'Final_Report', card);
           expBar.append(eb);
         });
 
@@ -2983,16 +3544,24 @@
 
     function generateProjectFinalReport() {
       if (!activeWorkspace) return;
+      const wsId = activeWorkspace.id;
+      const savedAnswers = Object.values(getProjectClarifications(wsId));
+      const qaContext = savedAnswers.length
+        ? '\n\nالبيانات الإيضاحية الإضافية التي أدخلها صاحب المشروع:\n' +
+          savedAnswers.map((item, idx) => `${idx + 1}. ${item.question}: ${item.answer}`).join('\n')
+        : '';
+
       setWsTab('chat');
       send({
-        promptText: `أعدّ التقرير المالي والتجاري النهائي الشامل لمشروع "${activeWorkspace.name}" متضمناً: الملخص التنفيذي، تحليل المؤشرات المالية المتاحة، تقييم المخاطر، وخطة الحلول العملية في جداول منظمة جاهزة للتصدير.`,
-        displayText: `✨ إنشاء التقرير النهائي الشامل لمشروع "${activeWorkspace.name}"`,
+        promptText: `أعدّ التقرير المالي والتجاري النهائي المتكامل والشامل لمشروع "${activeWorkspace.name}" بالاعتماد على جميع الملفات المرفوعة والبيانات الإيضاحية المحفوظة، متضمناً: الملخص التنفيذي، القوائم والمؤشرات المالية، تقييم المخاطر، وخطة الحلول العملية في جداول منظمة.${qaContext}`,
+        displayText: `✨ إنشاء التقرير النهائي المتكامل لمشروع "${activeWorkspace.name}"`,
         isFinancial: true,
-        tier: 'detailed'
+        isFinalReportReq: true,
+        tier: S.finTier || 'detailed'
       });
     }
 
-    /* ===== Flexible Client-Side File Snippet Extractor (Assists Backend with Irregular Files) ===== */
+    /* ===== Flexible Client-Side File Snippet Extractor ===== */
     async function extractClientFilePreview(file) {
       const ext = file.name.split('.').pop().toLowerCase();
       try {
@@ -3011,7 +3580,7 @@
       return '';
     }
 
-    /* ===== Drawers & Upload (Works in Both General Chat & Project Mode) ===== */
+    /* ===== Drawers & Upload ===== */
     function closeAll() {
       $$('.drawer').forEach(d => d.classList.remove('open'));
       $('#modal').classList.remove('show');
@@ -3078,6 +3647,9 @@
         $('#fstat').textContent = '⏳ ' + file.name;
         if ($('#wsVaultStatus')) $('#wsVaultStatus').textContent = '⏳ جاري رفع وتحليل: ' + file.name;
         const previewData = await extractClientFilePreview(file);
+        if (targetWs && previewData) {
+          appendProjectFileSnippet(targetWs.id, file.name, previewData);
+        }
 
         try {
           const fd = new FormData();
@@ -3091,7 +3663,6 @@
           await api('/api/files', { method: 'POST', body: fd });
           toast(t('uploaded') + ': ' + file.name);
 
-          // Automatically trigger flexible analysis in active chat (both General Chat & Project Chat)
           const previewSection = previewData ? `\n\nمقتطف من محتوى الملف:\n\`\`\`\n${previewData}\n\`\`\`` : '';
           await send({
             promptText: `تم رفع الملف "${file.name}". قم بتحليله بمرونة عالية مهما كان تنسيق الجدول أو المسميات، واستخرج أهم المؤشرات المالية والتجارية المتوفرة فيه ثم اعرض الحلول المقترحة.${previewSection}`,
@@ -3109,6 +3680,7 @@
       if (activeWorkspace) {
         try {
           const data = await jget(`/api/projects/${activeWorkspace.id}/overview`);
+          wsOverviewData = data;
           renderWorkspaceVault(data.files || []);
           renderWorkspaceReports(data.reports || []);
         } catch {}
@@ -3200,7 +3772,7 @@
     });
 
     document.addEventListener('pointerdown', e => {
-      const target = e.target.closest('.b, .ib, .ws-tab, .row, .tier-btn, .q-chip');
+      const target = e.target.closest('.b, .ib, .ws-tab, .row, .tier-btn, .q-chip, .tts-pill');
       if (!target) return;
       const rect = target.getBoundingClientRect();
       const size = Math.max(rect.width, rect.height) * 1.6;
