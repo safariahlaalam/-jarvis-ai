@@ -1,44 +1,25 @@
-"""Root, liveness, readiness, and auth verification endpoints."""
-from fastapi import APIRouter, Depends
-from app.config import Settings, get_settings
+"""Health check endpoints for LOGOS / R.A.M.I backend."""
+import os
+from fastapi import APIRouter
 from app.database.connection import database_component_status
-from app.security import declare_openapi_auth
-from app.storage.cloud_storage import storage_component_status
 
-public_router = APIRouter()
-protected_router = APIRouter(dependencies=[Depends(declare_openapi_auth)])
+router = APIRouter(tags=["health"])
 
 
-@public_router.get("/")
-async def root_info(settings: Settings = Depends(get_settings)) -> dict:
+def _build_health() -> dict:
     return {
         "status": "ok",
-        "service": settings.service_name,
-        "version": settings.service_version,
-        "docs": "/docs" if settings.docs_enabled else None,
+        "service": "LOGOS R.A.M.I Backend",
+        "database": database_component_status(),
+        "auth_configured": bool(os.getenv("SERVICE_TOKEN", "").strip()),
     }
 
 
-@public_router.get("/api/health")
-async def health_check(settings: Settings = Depends(get_settings)) -> dict:
-    return {
-        "status": "ok",
-        "service": settings.service_name,
-        "version": settings.service_version,
-    }
+@router.get("/api/health")
+def get_api_health() -> dict:
+    return _build_health()
 
 
-@protected_router.get("/api/health/ready")
-async def readiness_check(settings: Settings = Depends(get_settings)) -> dict:
-    return {
-        "status": "ready",
-        "components": {
-            "database": database_component_status(settings),
-            "storage": storage_component_status(settings),
-        },
-    }
-
-
-@protected_router.get("/api/auth/verify")
-async def verify_auth() -> dict:
-    return {"authenticated": True}
+@router.get("/health")
+def get_health() -> dict:
+    return _build_health()
