@@ -9,16 +9,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Libraries for World-Class Markdown Formatting, Excel Export/Parsing, and Arabic/English PDF Reports -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --bg: #05070C;
       --acc: #38BDF8;
       --gold: #F59E0B;
       --emerald: #10B981;
+      --violet: #A78BFA;
       --danger: #EF4444;
       --line: rgba(255, 255, 255, 0.11);
       --line-strong: rgba(255, 255, 255, 0.2);
-      --glass: rgba(13, 18, 29, 0.78);
+      --glass: rgba(13, 18, 29, 0.82);
       --glass-solid: #0D121D;
     }
 
@@ -37,15 +43,15 @@
       background: var(--bg);
       color: #eef3fa;
       font-family: "Cairo", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 16.5px;
-      line-height: 1.6;
+      font-size: 16px;
+      line-height: 1.65;
       overflow: hidden;
     }
 
     /* Crisp Modern Vector Icons */
     .ico {
-      width: 21px;
-      height: 21px;
+      width: 20px;
+      height: 20px;
       stroke: currentColor;
       stroke-width: 2;
       stroke-linecap: round;
@@ -55,8 +61,8 @@
       display: inline-block;
     }
     .ico-lg {
-      width: 25px;
-      height: 25px;
+      width: 24px;
+      height: 24px;
     }
 
     /* Background Canvas + Modern LOGOS Centerpiece Emblem */
@@ -78,26 +84,26 @@
       justify-content: center;
       pointer-events: none;
       z-index: 1;
-      opacity: 0.26;
+      opacity: 0.24;
       transition: opacity 0.45s ease, transform 0.45s ease;
     }
 
     body.orch .bg-logos-stage,
     body.speak .bg-logos-stage,
     body.listen .bg-logos-stage {
-      opacity: 0.45;
+      opacity: 0.42;
       transform: scale(1.04);
     }
 
     body.has-content .bg-logos-stage {
-      opacity: 0.11;
+      opacity: 0.09;
       transform: scale(0.92) translateY(-10%);
     }
 
     .logos-emblem-wrap {
       position: relative;
-      width: 230px;
-      height: 230px;
+      width: 220px;
+      height: 220px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -128,12 +134,8 @@
       animation: corePulse 0.85s ease-in-out infinite alternate;
     }
 
-    @keyframes spinSlow {
-      to { transform: rotate(360deg); }
-    }
-    @keyframes spinReverse {
-      to { transform: rotate(-360deg); }
-    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @keyframes spinReverse { to { transform: rotate(-360deg); } }
     @keyframes corePulse {
       from { transform: scale(0.97); filter: drop-shadow(0 0 12px var(--acc)); }
       to { transform: scale(1.06); filter: drop-shadow(0 0 28px var(--acc)); }
@@ -176,9 +178,9 @@
     .top {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding: 12px 18px 8px;
-      max-width: 960px;
+      gap: 9px;
+      padding: 10px 18px 6px;
+      max-width: 980px;
       width: 100%;
       margin: 0 auto;
     }
@@ -198,8 +200,8 @@
     }
 
     .brand-icon-box {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 12px;
       background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 28%, #0d121d), rgba(245, 158, 11, 0.18));
       border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent);
@@ -214,14 +216,14 @@
       font-family: "Plus Jakarta Sans", sans-serif;
       letter-spacing: 5px;
       font-weight: 800;
-      font-size: 20px;
+      font-size: 19px;
       color: #ffffff;
       text-shadow: 0 0 18px color-mix(in srgb, var(--acc) 65%, transparent);
       line-height: 1.1;
     }
 
     .logo-sub {
-      font-size: 12px;
+      font-size: 11.5px;
       color: #94a3b8;
       font-weight: 600;
     }
@@ -229,14 +231,14 @@
     .hr {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .st {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--acc);
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--line);
@@ -254,20 +256,56 @@
       border: 1px solid var(--line);
     }
 
+    /* Top Workspace Switcher: Project on Right in Arabic (RTL), Left in English (LTR) */
+    .top-mode-switch {
+      display: flex;
+      flex-direction: row;
+      padding: 4px;
+      border-radius: 14px;
+      gap: 6px;
+      width: 100%;
+      background: rgba(11, 16, 27, 0.9);
+    }
+
+    .top-mode-switch button {
+      flex: 1;
+      min-height: 42px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      background: transparent;
+      color: #94a3b8;
+      font: inherit;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.25s ease;
+    }
+
+    .top-mode-switch button.on {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 26%, #0d121d), rgba(245, 158, 11, 0.16));
+      border-color: var(--acc);
+      color: #ffffff;
+      box-shadow: 0 0 18px -5px var(--acc);
+    }
+
     /* Enlarged Tactile Buttons */
     .b {
       color: inherit;
       border-radius: 14px;
-      min-height: 46px;
-      padding: 10px 16px;
+      min-height: 44px;
+      padding: 9px 15px;
       font: inherit;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
+      gap: 8px;
       white-space: nowrap;
       position: relative;
       overflow: hidden;
@@ -275,7 +313,7 @@
     }
 
     .b:active, .ib:active {
-      transform: scale(0.93);
+      transform: scale(0.94);
     }
 
     @media (hover: hover) {
@@ -295,10 +333,10 @@
       animation: pl 1.1s infinite alternate;
     }
 
-    /* Agent Status Chips */
+    /* Public-Friendly Agent Role Chips */
     .chips {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       overflow-x: auto;
       scrollbar-width: none;
       max-width: 100%;
@@ -306,11 +344,11 @@
     }
 
     .chip {
-      font-size: 13px;
-      font-weight: 600;
-      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 12px;
       border-radius: 999px;
-      opacity: 0.55;
+      opacity: 0.65;
       white-space: nowrap;
       display: inline-flex;
       align-items: center;
@@ -322,6 +360,7 @@
       opacity: 1;
       border-color: var(--acc);
       color: #ffffff;
+      background: color-mix(in srgb, var(--acc) 18%, rgba(13, 18, 29, 0.9));
       box-shadow: 0 0 14px -2px var(--acc);
     }
 
@@ -337,38 +376,38 @@
     .ws-workspace-bar {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding: 12px 16px;
+      gap: 9px;
+      padding: 11px 15px;
       border-radius: 16px;
       border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(13, 18, 29, 0.9));
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(13, 18, 29, 0.92));
     }
 
     .ws-bar-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
     .ws-bar-info {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       flex-wrap: wrap;
     }
 
     .ws-name-badge {
-      font-size: 17px;
+      font-size: 16.5px;
       font-weight: 800;
       color: #ffffff;
     }
 
     .ws-meta-pill {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      padding: 4px 11px;
+      padding: 3px 10px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
       color: var(--gold);
@@ -382,18 +421,18 @@
     }
 
     .ws-tab {
-      min-height: 44px;
-      padding: 8px 15px;
+      min-height: 40px;
+      padding: 7px 14px;
       border-radius: 12px;
       border: 1px solid var(--line);
       background: rgba(255, 255, 255, 0.04);
       color: #cbd5e1;
       font: inherit;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       cursor: pointer;
       white-space: nowrap;
       transition: 0.2s;
@@ -405,10 +444,10 @@
       color: #ffffff;
     }
 
-    /* Workspace Subviews (Vault & Auto-Reports) */
+    /* Workspace Subviews (Vault & Final Reports) */
     .ws-subview {
       flex: 1;
-      max-width: 960px;
+      max-width: 980px;
       width: 100%;
       margin: 0 auto;
       padding: 8px 18px 18px;
@@ -428,7 +467,7 @@
 
     .panel-card h3 {
       margin: 0;
-      font-size: 18px;
+      font-size: 17.5px;
       font-weight: 800;
       display: flex;
       align-items: center;
@@ -438,7 +477,7 @@
 
     .clarify-card {
       border-radius: 18px;
-      padding: 18px;
+      padding: 16px;
       border: 1px solid rgba(245, 158, 11, 0.5);
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(13, 18, 29, 0.92));
       display: flex;
@@ -451,25 +490,89 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 12px;
       background: rgba(5, 7, 12, 0.65);
       border: 1px solid var(--line);
       flex-wrap: wrap;
     }
 
+    /* General Chat Project Context & Quick Advisor Banner */
+    .gen-advisor-strip {
+      border-radius: 16px;
+      padding: 12px 15px;
+      border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.11), rgba(13, 18, 29, 0.88));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .gen-strip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .gen-project-select {
+      background: rgba(5, 7, 12, 0.75);
+      color: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: 11px;
+      padding: 6px 12px;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      min-height: 36px;
+      max-width: 240px;
+    }
+
+    .quick-prompts-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .q-chip {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .q-chip:hover {
+      border-color: var(--acc);
+      background: color-mix(in srgb, var(--acc) 16%, transparent);
+      color: #fff;
+    }
+
     /* Main Chat Dock */
     .dock {
-      max-width: 960px;
+      max-width: 980px;
       width: 100%;
       flex: 1;
       min-height: 0;
       margin: 0 auto;
-      padding: 0 18px 16px;
+      padding: 0 18px 14px;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      gap: 12px;
+      gap: 10px;
     }
 
     #msgs {
@@ -478,16 +581,16 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       scrollbar-width: thin;
-      padding: 12px 2px 6px;
+      padding: 8px 2px 6px;
     }
 
     .m {
-      max-width: 92%;
+      max-width: 94%;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
     }
 
     .m.user {
@@ -496,14 +599,14 @@
 
     .m.ai {
       align-self: flex-start;
+      width: 100%;
       max-width: 100%;
     }
 
     .bub {
-      padding: 13px 18px;
-      font-size: 16px;
-      line-height: 1.68;
-      white-space: pre-wrap;
+      padding: 15px 19px;
+      font-size: 15.5px;
+      line-height: 1.75;
       word-break: break-word;
       border-radius: 20px;
       width: fit-content;
@@ -511,16 +614,252 @@
     }
 
     .user .bub {
-      background: color-mix(in srgb, var(--acc) 18%, rgba(15, 23, 42, 0.85));
+      white-space: pre-wrap;
+      background: color-mix(in srgb, var(--acc) 18%, rgba(15, 23, 42, 0.88));
       border: 1px solid color-mix(in srgb, var(--acc) 50%, transparent);
       color: #ffffff;
     }
 
-    .ai .bub {
+    .ai .bub, .md-rich {
+      white-space: normal;
       background: var(--glass);
       border: 1px solid var(--line-strong);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
+      width: 100%;
+    }
+
+    /* World-Class Typography & Clean Tables (Eliminates Raw Asterisks & Pipes) */
+    .md-rich h1, .md-rich h2, .md-rich h3,
+    .ai .bub h1, .ai .bub h2, .ai .bub h3 {
+      color: var(--acc);
+      font-size: 17px;
+      font-weight: 800;
+      margin: 16px 0 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+    }
+
+    .md-rich h1:first-child, .md-rich h2:first-child, .md-rich h3:first-child,
+    .ai .bub h1:first-child, .ai .bub h2:first-child, .ai .bub h3:first-child {
+      margin-top: 0;
+    }
+
+    .md-rich p, .ai .bub p {
+      margin: 8px 0;
+    }
+
+    .md-rich ul, .md-rich ol,
+    .ai .bub ul, .ai .bub ol {
+      padding-inline-start: 22px;
+      margin: 8px 0;
+    }
+
+    .md-rich li, .ai .bub li {
+      margin-bottom: 6px;
+    }
+
+    .md-rich strong, .ai .bub strong {
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    .md-rich hr, .ai .bub hr {
+      border: 0;
+      border-top: 1px solid var(--line-strong);
+      margin: 14px 0;
+    }
+
+    .md-rich blockquote, .ai .bub blockquote {
+      margin: 10px 0;
+      padding: 10px 14px;
+      border-inline-start: 3px solid var(--acc);
+      background: rgba(56, 189, 248, 0.08);
+      border-radius: 10px;
+    }
+
+    .md-rich table, .ai .bub table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      background: rgba(8, 12, 22, 0.88);
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      display: block;
+      overflow-x: auto;
+      font-size: 14.5px;
+    }
+
+    .md-rich th, .ai .bub th {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--acc);
+      font-weight: 800;
+      padding: 10px 13px;
+      text-align: start;
+      white-space: nowrap;
+    }
+
+    .md-rich td, .ai .bub td {
+      padding: 10px 13px;
+      border-top: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    .md-rich tr:nth-child(even) td,
+    .ai .bub tr:nth-child(even) td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* 3 Financial Answer Style Tiers Bar + Solutions CTA */
+    .fin-tier-bar {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tier-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .tier-btn:hover {
+      border-color: var(--acc);
+      color: #fff;
+    }
+
+    .tier-btn.active[data-tier="simple"] {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--emerald);
+      color: #6ee7b7;
+    }
+
+    .tier-btn.active[data-tier="detailed"] {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--acc);
+      color: #7dd3fc;
+    }
+
+    .tier-btn.active[data-tier="concise"] {
+      background: rgba(167, 139, 250, 0.22);
+      border-color: var(--violet);
+      color: #ddd6fe;
+    }
+
+    .solutions-action-wrap {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .solutions-cta {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(245, 158, 11, 0.65);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(217, 119, 6, 0.16));
+      color: #fde68a;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: 0.25s;
+    }
+
+    .solutions-cta:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.38), rgba(217, 119, 6, 0.26));
+      box-shadow: 0 0 20px -4px rgba(245, 158, 11, 0.55);
+      color: #fff;
+    }
+
+    .export-strip {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .exp-btn {
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.2s;
+    }
+
+    .exp-btn:hover {
+      border-color: var(--acc);
+      background: color-mix(in srgb, var(--acc) 16%, transparent);
+    }
+
+    /* Fullscreen Solutions Modal */
+    .fs-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: #060911;
+      display: none;
+      flex-direction: column;
+      padding: calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+    }
+
+    .fs-modal.open {
+      display: flex;
+      animation: pop 0.25s ease;
+    }
+
+    .fs-header {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line-strong);
+      flex-wrap: wrap;
+    }
+
+    .fs-body {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(13, 18, 29, 0.92);
+      border: 1px solid var(--line-strong);
     }
 
     .fcard {
@@ -549,7 +888,7 @@
     }
 
     .fname {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--acc);
       white-space: nowrap;
@@ -558,23 +897,23 @@
     }
 
     .fsub {
-      font-size: 13px;
+      font-size: 12.5px;
       opacity: 0.72;
       margin-top: 2px;
     }
 
     .fdl {
-      min-height: 42px;
-      padding: 8px 16px;
+      min-height: 40px;
+      padding: 7px 14px;
       border-radius: 12px;
       background: var(--acc);
       color: #05070C;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13.5px;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -609,7 +948,7 @@
 
     .foot {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       font-size: 13px;
       opacity: 0.95;
@@ -622,25 +961,35 @@
       padding: 4px 11px;
       border-radius: 999px;
       font-weight: 800;
-      font-size: 12.5px;
+      font-size: 12px;
     }
 
     .mut {
-      opacity: 0.65;
+      opacity: 0.68;
       font-size: 13px;
     }
 
     .rp {
-      min-width: 38px;
-      min-height: 38px;
+      min-height: 36px;
+      padding: 5px 11px;
       border-radius: 10px;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--line);
+      border: 1px solid var(--line-strong);
       color: inherit;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .rp:hover {
+      border-color: var(--acc);
+      color: var(--acc);
     }
 
     .dots {
@@ -670,13 +1019,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .tools {
       display: flex;
-      gap: 9px;
+      gap: 8px;
       overflow-x: auto;
       scrollbar-width: none;
     }
@@ -684,7 +1033,7 @@
     .seg {
       display: flex;
       border-radius: 14px;
-      padding: 4px;
+      padding: 3px;
     }
 
     .seg button {
@@ -692,16 +1041,16 @@
       border: 0;
       color: inherit;
       font: inherit;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
-      min-height: 40px;
-      padding: 6px 15px;
+      min-height: 38px;
+      padding: 5px 13px;
       border-radius: 11px;
       cursor: pointer;
       opacity: 0.68;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       transition: 0.25s;
     }
 
@@ -711,13 +1060,23 @@
       opacity: 1;
     }
 
+    /* Pre-Send Financial Style Selector Pill */
+    .pre-tier-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      font-size: 12.5px;
+    }
+
     /* Composer Input */
     .comp {
       display: flex;
       align-items: flex-end;
-      gap: 10px;
+      gap: 8px;
       border-radius: 22px;
-      padding: 8px 10px 8px 16px;
+      padding: 7px 10px 7px 12px;
       border-color: var(--line-strong);
     }
 
@@ -729,16 +1088,16 @@
       outline: 0;
       color: inherit;
       font: inherit;
-      font-size: 16.5px;
+      font-size: 16px;
       resize: none;
       max-height: 120px;
-      padding: 9px 0;
+      padding: 8px 0;
     }
 
     .ib {
-      height: 48px;
-      min-width: 48px;
-      border-radius: 15px;
+      height: 46px;
+      min-width: 46px;
+      border-radius: 14px;
       border: 1px solid var(--line-strong);
       background: rgba(255, 255, 255, 0.08);
       color: inherit;
@@ -774,7 +1133,7 @@
       opacity: 0;
       pointer-events: none;
       transition: 0.25s;
-      z-index: 5;
+      z-index: 8;
     }
 
     .scrim.show {
@@ -788,7 +1147,7 @@
       bottom: 0;
       inset-inline-end: 0;
       width: min(470px, 100%);
-      z-index: 6;
+      z-index: 9;
       padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
@@ -796,7 +1155,7 @@
       transform: translateX(105%);
       transition: transform 0.3s cubic-bezier(.2, .9, .3, 1);
       border-radius: 0;
-      background: rgba(11, 15, 25, 0.96);
+      background: rgba(11, 15, 25, 0.97);
     }
 
     [dir=rtl] .drawer {
@@ -825,7 +1184,7 @@
       border-radius: 13px;
       padding: 3px 14px;
       background: rgba(255, 255, 255, 0.05);
-      min-height: 48px;
+      min-height: 46px;
       display: flex;
       align-items: center;
     }
@@ -833,9 +1192,9 @@
     .drop {
       border: 2px dashed color-mix(in srgb, var(--acc) 55%, transparent);
       border-radius: 16px;
-      padding: 20px 14px;
+      padding: 18px 14px;
       text-align: center;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
       display: flex;
@@ -883,11 +1242,11 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       font-weight: 700;
-      font-size: 15.5px;
+      font-size: 15px;
     }
 
     .tag {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--acc);
       border: 1px solid var(--acc);
@@ -898,7 +1257,7 @@
 
     .modal {
       position: fixed;
-      z-index: 7;
+      z-index: 10;
       inset: 0;
       margin: auto;
       width: min(490px, 94vw);
@@ -910,7 +1269,7 @@
       display: none;
       flex-direction: column;
       gap: 14px;
-      background: rgba(11, 15, 25, 0.97);
+      background: rgba(11, 15, 25, 0.98);
     }
 
     .modal.show {
@@ -919,7 +1278,7 @@
     }
 
     @keyframes pop {
-      from { opacity: 0; transform: scale(0.9) translateY(18px); }
+      from { opacity: 0; transform: scale(0.95) translateY(12px); }
     }
 
     .tabs {
@@ -936,8 +1295,8 @@
       font-size: 14px;
       font-weight: 700;
       border-radius: 12px;
-      min-height: 42px;
-      padding: 7px 14px;
+      min-height: 40px;
+      padding: 6px 13px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -967,7 +1326,7 @@
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
-      font-size: 15.5px;
+      font-size: 15px;
     }
 
     label.ck input[type=checkbox] {
@@ -981,10 +1340,10 @@
       color: inherit;
       border: 1px solid var(--line-strong);
       border-radius: 13px;
-      min-height: 48px;
-      padding: 10px 14px;
+      min-height: 46px;
+      padding: 9px 13px;
       font: inherit;
-      font-size: 15.5px;
+      font-size: 15px;
     }
 
     input[type=range] {
@@ -994,7 +1353,7 @@
 
     .toast {
       position: fixed;
-      z-index: 9;
+      z-index: 25;
       left: 50%;
       transform: translateX(-50%);
       top: calc(16px + env(safe-area-inset-top));
@@ -1034,8 +1393,8 @@
         padding-right: 12px;
       }
       .b {
-        padding: 9px 13px;
-        font-size: 14px;
+        padding: 8px 12px;
+        font-size: 13.5px;
       }
     }
   </style>
@@ -1044,12 +1403,12 @@
   <!-- Ambient Particle Grid Canvas -->
   <canvas id="cv"></canvas>
 
-  <!-- Modern LOGOS Centerpiece Emblem (Replaces Humanoid Face) -->
+  <!-- Modern LOGOS Centerpiece Emblem -->
   <div class="bg-logos-stage" aria-hidden="true">
     <div class="logos-emblem-wrap">
       <div class="logos-ring-outer"></div>
       <div class="logos-ring-inner"></div>
-      <svg class="logos-emblem-core" width="128" height="128" viewBox="0 0 128 128" fill="none">
+      <svg class="logos-emblem-core" width="124" height="124" viewBox="0 0 128 128" fill="none">
         <defs>
           <linearGradient id="logosGrad" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#38BDF8" />
@@ -1057,9 +1416,7 @@
             <stop offset="100%" stop-color="#F59E0B" />
           </linearGradient>
         </defs>
-        <!-- Outer Hexagonal Shield -->
         <polygon points="64,10 110,36 110,92 64,118 18,92 18,36" stroke="url(#logosGrad)" stroke-width="3" fill="rgba(56,189,248,0.06)" />
-        <!-- Inner Geometric L-Monogram & Growth Bars -->
         <path d="M44 40 V84 H86" stroke="url(#logosGrad)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M56 72 L67 60 L75 67 L88 48" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
         <circle cx="88" cy="48" r="4" fill="#F59E0B" />
@@ -1070,6 +1427,28 @@
   </div>
 
   <div class="scrim" id="scrim" onclick="closeAll()"></div>
+
+  <!-- Fullscreen Solutions Overlay (For General Chat & Reports) -->
+  <div class="fs-modal" id="fsSolutionsModal">
+    <div class="fs-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:22px;">💡</span>
+        <strong style="font-size:18px;color:var(--acc);" data-i="fsTitle"></strong>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="b g" style="min-height:40px;border-color:var(--acc);color:var(--acc);" onclick="speakFullscreen()">
+          🔊 <span data-i="listenSol"></span>
+        </button>
+        <button type="button" class="b g" style="min-height:40px;" onclick="exportElementContent($('#fsSolutionsBody'), 'pdf')">
+          📕 PDF
+        </button>
+        <button type="button" class="b g" style="min-height:40px;border-color:var(--danger);color:#fca5a5;" onclick="closeFullscreenSolutions()">
+          ✕ <span data-i="closeFs"></span>
+        </button>
+      </div>
+    </div>
+    <div class="fs-body md-rich" id="fsSolutionsBody"></div>
+  </div>
 
   <div class="hud">
     <div class="top">
@@ -1099,25 +1478,42 @@
         </div>
       </header>
 
-      <!-- 7-Agent Architecture Chips -->
+      <!-- Top Switcher: Project is on the RIGHT in Arabic (RTL), and on the LEFT in English (LTR) -->
+      <div class="top-mode-switch g" id="topModeSwitch">
+        <button type="button" data-topmode="project" onclick="switchTopMode('project')">
+          <svg class="ico" viewBox="0 0 24 24" style="color:var(--gold);">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+          <span data-i="navProject"></span>
+        </button>
+        <button type="button" class="on" data-topmode="chat" onclick="switchTopMode('chat')">
+          <svg class="ico" viewBox="0 0 24 24" style="color:var(--acc);">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span data-i="navChat"></span>
+        </button>
+      </div>
+
+      <!-- Public-Friendly Specialist Agent Roles -->
       <div class="chips" id="chips"></div>
       <button id="warn" class="b g warn" hidden onclick="openModal()" data-i="openSet"></button>
 
-      <!-- Active Company Workspace Header & 3 Sub-Tabs (Hidden in General Chat Mode) -->
+      <!-- Active Company Workspace Header & 3 Sub-Tabs (Shown in Project Mode) -->
       <div class="ws-workspace-bar g" id="wsActiveBar" hidden>
         <div class="ws-bar-top">
           <div class="ws-bar-info">
             <span class="ws-name-badge" id="wsActiveTitle"></span>
             <span class="ws-meta-pill" id="wsActiveMeta"></span>
           </div>
-          <button class="b g" style="min-height:40px; padding:6px 13px; border-color:var(--gold); color:var(--gold);" onclick="exitWorkspace()">
-            <svg class="ico" viewBox="0 0 24 24">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            <span data-i="exitWs"></span>
-          </button>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <button class="b g" style="min-height:38px; padding:5px 12px;" onclick="openD('dProj')">
+              📁 <span data-i="switchProj"></span>
+            </button>
+            <button class="b g" style="min-height:38px; padding:5px 12px; border-color:var(--gold); color:var(--gold);" onclick="exitWorkspace()">
+              <span data-i="exitWs"></span>
+            </button>
+          </div>
         </div>
 
         <div class="ws-tabs">
@@ -1159,6 +1555,7 @@
           </svg>
           <span data-i="vaultUploadTitle"></span>
         </h3>
+        <div class="mut" data-i="flexFileHint"></div>
         <label class="ck">
           <span data-i="autoBriefToggle"></span>
           <input type="checkbox" id="autoAnalyzeChk" checked />
@@ -1185,15 +1582,54 @@
       </div>
     </section>
 
-    <!-- WORKSPACE VIEW 2: Auto-Reports & Guided Clarification -->
+    <!-- WORKSPACE VIEW 2: Final Reports & Smart Export -->
     <section class="ws-subview" id="wsReportsView" hidden>
+      <div class="panel-card g" style="flex-direction:row; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+        <div>
+          <strong style="color:var(--gold); font-size:16px;" data-i="genFinalReportTitle"></strong>
+          <div class="mut" data-i="genFinalReportSub"></div>
+        </div>
+        <button type="button" class="b g" style="border-color:var(--acc); color:var(--acc);" onclick="generateProjectFinalReport()">
+          ✨ <span data-i="genFinalReportBtn"></span>
+        </button>
+      </div>
       <div id="wsClarifyBox"></div>
       <div id="wsReportsList" style="display:flex; flex-direction:column; gap:14px;"></div>
     </section>
 
     <!-- MAIN CHAT DOCK (General Chat OR Active Company Advisor Chat) -->
     <div class="dock" id="chatDock">
+      <!-- General Chat Quick Advisor Strip (Visible in General Chat Mode) -->
+      <div class="gen-advisor-strip" id="generalAdvisorStrip">
+        <div class="gen-strip-top">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:13.5px;font-weight:800;color:var(--acc);" data-i="genContextLbl"></span>
+            <select id="genProjectSelect" class="gen-project-select" onchange="onGeneralProjectChange(this.value)">
+              <option value="" data-i="noProjSelected"></option>
+            </select>
+          </div>
+          <button type="button" class="q-chip" style="border-color:var(--gold);color:#fde68a;" onclick="askQuickProjectTip()">
+            💡 <span data-i="quickTipBtn"></span>
+          </button>
+        </div>
+        <div class="quick-prompts-row" id="quickPromptsRow"></div>
+      </div>
+
       <div id="msgs"></div>
+
+      <!-- Optional Preferred Financial Style Selector (Applies only when asking financial questions) -->
+      <div class="pre-tier-strip">
+        <span class="mut" style="white-space:nowrap;" data-i="styleHint"></span>
+        <button type="button" class="tier-btn active" data-tier="simple" onclick="setPreferredTier('simple')">
+          🟢 <span data-i="tierSimple"></span>
+        </button>
+        <button type="button" class="tier-btn" data-tier="detailed" onclick="setPreferredTier('detailed')">
+          🔵 <span data-i="tierDetailed"></span>
+        </button>
+        <button type="button" class="tier-btn" data-tier="concise" onclick="setPreferredTier('concise')">
+          🟣 <span data-i="tierConcise"></span>
+        </button>
+      </div>
 
       <div class="controls-row">
         <div class="tools">
@@ -1240,6 +1676,11 @@
       </div>
 
       <div class="comp g">
+        <button type="button" class="ib" onclick="$('#pick').click()" aria-label="Attach File" title="رفع ملف للتحليل">
+          <svg class="ico" viewBox="0 0 24 24">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+          </svg>
+        </button>
         <textarea id="inp" rows="1" dir="auto" data-ph="ph"></textarea>
         <button id="mic" class="ib" onclick="listen()" aria-label="Mic">
           <svg class="ico" viewBox="0 0 24 24">
@@ -1271,13 +1712,13 @@
         <span data-i="cloud"></span> <span id="ftot" class="mut"></span>
       </b>
       <span>
-        <button class="b g" style="min-height:42px;padding:8px 12px;" onclick="loadFiles()" aria-label="Refresh">
+        <button class="b g" style="min-height:40px;padding:7px 11px;" onclick="loadFiles()" aria-label="Refresh">
           <svg class="ico" viewBox="0 0 24 24">
             <polyline points="23 4 23 10 17 10"></polyline>
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
           </svg>
         </button>
-        <button class="b g" style="min-height:42px;padding:8px 12px;" onclick="closeAll()" aria-label="Close">
+        <button class="b g" style="min-height:40px;padding:7px 11px;" onclick="closeAll()" aria-label="Close">
           <svg class="ico" viewBox="0 0 24 24">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1303,13 +1744,13 @@
         <span data-i="projects"></span>
       </b>
       <span>
-        <button class="b g" style="min-height:42px;padding:8px 12px;" onclick="loadProj()" aria-label="Refresh">
+        <button class="b g" style="min-height:40px;padding:7px 11px;" onclick="loadProj()" aria-label="Refresh">
           <svg class="ico" viewBox="0 0 24 24">
             <polyline points="23 4 23 10 17 10"></polyline>
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
           </svg>
         </button>
-        <button class="b g" style="min-height:42px;padding:8px 12px;" onclick="closeAll()" aria-label="Close">
+        <button class="b g" style="min-height:40px;padding:7px 11px;" onclick="closeAll()" aria-label="Close">
           <svg class="ico" viewBox="0 0 24 24">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1369,7 +1810,7 @@
         </svg>
         <span data-i="settings"></span>
       </b>
-      <button class="b g" style="min-height:42px;padding:8px 12px;" onclick="closeAll()">
+      <button class="b g" style="min-height:40px;padding:7px 11px;" onclick="closeAll()">
         <svg class="ico" viewBox="0 0 24 24">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1405,7 +1846,7 @@
     <div class="pn" data-p="a" hidden>
       <label><span data-i="defMode"></span>
         <select data-k="mode">
-          <option value="agent">R.A.M.I Multi-Agent (/api/chat)</option>
+          <option value="agent">R.A.M.I Specialist Team (/api/chat)</option>
           <option value="chat">Fast Direct Chat</option>
         </select>
       </label>
@@ -1438,7 +1879,6 @@
     </div>
   </section>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
     window.onerror = function (m, u, l) {
       var s = document.getElementById('st');
@@ -1462,12 +1902,13 @@
       base: defaultBase,
       token: '',
       mode: 'agent',
-      expand: true,
+      expand: false,
       speak: false,
       voice: '',
       rate: 0,
       lang: 'ar',
-      accent: '#38BDF8'
+      accent: '#38BDF8',
+      finTier: 'simple'
     };
     let S = { ...D };
     try { S = { ...D, ...JSON.parse(localStorage.getItem('jv') || '{}') }; } catch {}
@@ -1477,62 +1918,106 @@
       en: {
         subtitle: 'R.A.M.I Financial & Business Intelligence',
         idle: 'Online', listen: 'Listening', orch: 'Analyzing', speak: 'Speaking',
-        error: 'Disconnected', openSet: 'Open Settings', upload: 'Upload Data',
-        cloud: 'Cloud Vault', projects: 'Workspaces', search: 'Search files…',
-        folder: 'Workspace / Folder', drop: 'Drop Excel, CSV, JSON, PDF here or tap to upload',
-        empty: 'Nothing here yet', pname: 'Company / Business Name', pdesc: 'Notes & Goals (optional)',
+        error: 'Disconnected', openSet: 'Open Settings', upload: 'Upload File',
+        cloud: 'Cloud Vault', projects: 'Projects', search: 'Search files…',
+        folder: 'Project / Folder', drop: 'Drop any Excel, CSV, PDF, Word, or image file here or tap to upload',
+        empty: 'Nothing here yet', pname: 'Company / Project Name', pdesc: 'Notes & Goals (optional)',
         ploc: 'City / Market (e.g. Iraq - Baghdad)',
-        create: 'Create Workspace', conn: 'Connection', ai: 'AI', voice: 'Voice', ui: 'Interface',
+        create: 'Create Project', conn: 'Connection', ai: 'AI', voice: 'Voice', ui: 'Interface',
         settings: 'Settings', base: 'Backend Base URL', token: 'X-Service-Token',
-        test: 'Test Connection', agent: 'Multi-Agent', chat: 'Fast Chat',
-        defMode: 'Default mode', expand: 'Auto-expand agent steps',
+        test: 'Test Connection', agent: 'Specialists', chat: 'Fast Chat',
+        defMode: 'Default mode', expand: 'Auto-expand specialist steps',
         auto: 'Auto-speak replies', voiceSel: 'Neural voice', rate: 'Speech rate',
         tvoice: 'Test Voice', lang: 'Language', accent: 'Accent color',
-        ph: 'Ask LOGOS / R.A.M.I for financial diagnosis or Iraqi & global market solutions…',
-        noToken: 'Add your service token in Settings',
+        ph: 'Ask LOGOS / R.A.M.I anything — or ask about your project finances & solutions…',
         offline: 'Cannot reach the backend', ok: 'Connected ✓',
-        saved: 'Saved to Database', stopped: 'Stopped', uploaded: 'Uploaded & Analyzed',
-        made: 'Workspace created', nostt: 'Voice input not supported in this browser',
+        saved: 'Saved to Project', stopped: 'Stopped', uploaded: 'Uploaded & Analyzed',
+        made: 'Project created', nostt: 'Voice input not supported in this browser',
         tv: 'Hello Rami. LOGOS and R.A.M.I consulting systems are online.',
         dl: 'Download',
-        exitWs: 'General Chat',
-        tabAdvisor: 'Company Advisor',
-        tabVault: 'Data Vault',
-        tabReports: 'Auto-Reports & Questions',
-        vaultUploadTitle: 'Upload Company Financial & Sales Datasets',
-        autoBriefToggle: 'Trigger Proactive Auto-Brief immediately on upload',
-        vaultFilesTitle: 'Stored Datasets & Quality Gate 1 Audit',
-        noReportsYet: 'No auto-reports yet. Upload an Excel/CSV/PDF file in the Data Vault tab to trigger an immediate diagnosis.'
+        navProject: 'Project',
+        navChat: 'General Chat',
+        exitWs: 'Back to Chat',
+        switchProj: 'Switch Project',
+        tabAdvisor: 'Project Chat & Analysis',
+        tabVault: 'Project Files',
+        tabReports: 'Final Reports & Export',
+        vaultUploadTitle: 'Upload Any Project File (Flexible Format Support)',
+        flexFileHint: 'Supports any Excel, CSV, PDF, or Word layout — irregular tables and local terms are automatically understood.',
+        autoBriefToggle: 'Generate diagnostic analysis immediately on upload',
+        vaultFilesTitle: 'Stored Project Files',
+        noReportsYet: 'No final reports yet. Upload any file in Project Files or click "Generate Final Report" above.',
+        genFinalReportTitle: 'Comprehensive Project Report & Export',
+        genFinalReportSub: 'Generates executive financial & commercial analysis with ready-to-download PDF, Excel, or Word files.',
+        genFinalReportBtn: 'Generate Final Report',
+        genContextLbl: 'Project Context:',
+        noProjSelected: 'General Mode (Select a Project)',
+        quickTipBtn: 'Quick Financial Tip',
+        styleHint: 'Financial style:',
+        tierSimple: 'Simplified (Easy)',
+        tierDetailed: 'Detailed & Accurate',
+        tierConcise: 'Concise & Accurate',
+        getSolutionsBtn: '💡 Show Financial & Commercial Solutions',
+        listenSol: 'Listen to Solutions',
+        fullscreenBtn: 'Fullscreen',
+        fsTitle: 'Financial & Commercial Solutions',
+        closeFs: 'Close',
+        exportBest: 'Smart File',
+        exportPdf: 'PDF Report',
+        exportXlsx: 'Excel Sheet',
+        exportDocx: 'Word Doc'
       },
       ar: {
         subtitle: 'منظومة R.A.M.I للاستشارات المالية وذكاء الأعمال',
         idle: 'متصل', listen: 'أستمع', orch: 'جاري التحليل', speak: 'أتحدث',
         error: 'غير متصل', openSet: 'فتح الإعدادات', upload: 'رفع ملف',
-        cloud: 'خزنة السحابة', projects: 'مساحات الشركات', search: 'ابحث في الملفات…',
-        folder: 'المجلد / المساحة', drop: 'أفلت ملفات Excel أو CSV أو PDF هنا أو اضغط للاختيار',
-        empty: 'لا يوجد شيء بعد', pname: 'اسم الشركة أو النشاط التجاري', pdesc: 'نبذة عن وضع الشركة وأهدافها (اختياري)',
+        cloud: 'خزنة السحابة', projects: 'المشاريع', search: 'ابحث في الملفات…',
+        folder: 'المجلد / المشروع', drop: 'ارفع أي ملف (Excel, CSV, PDF, Word أو صورة) بأي تنسيق جدول هنا',
+        empty: 'لا يوجد شيء بعد', pname: 'اسم المشروع أو الشركة', pdesc: 'نبذة عن وضع المشروع وأهدافه (اختياري)',
         ploc: 'المحافظة / السوق (مثال: العراق - بغداد)',
-        create: 'إنشاء مساحة عمل', conn: 'الاتصال', ai: 'الذكاء', voice: 'الصوت', ui: 'الواجهة',
+        create: 'إنشاء مشروع', conn: 'الاتصال', ai: 'الذكاء', voice: 'الصوت', ui: 'الواجهة',
         settings: 'الإعدادات', base: 'عنوان الخادم', token: 'مفتاح الوصول (Token)',
-        test: 'اختبار الاتصال', agent: 'فريق الوكلاء', chat: 'محادثة سريعة',
-        defMode: 'الوضع الافتراضي', expand: 'فتح مراحل تدقيق الوكلاء تلقائياً',
+        test: 'اختبار الاتصال', agent: 'فريق الخبراء', chat: 'محادثة سريعة',
+        defMode: 'الوضع الافتراضي', expand: 'فتح خطوات الخبراء تلقائياً',
         auto: 'نطق الردود تلقائياً', voiceSel: 'الصوت العصبي', rate: 'سرعة الكلام',
         tvoice: 'اختبار الصوت', lang: 'اللغة', accent: 'لون التمييز',
-        ph: 'اسأل LOGOS / R.A.M.I لتحليل مشروعك أو اقتراح حلول للسوق العراقي…',
-        noToken: 'أضف مفتاح الوصول في الإعدادات (إن كان مفعّلاً)',
+        ph: 'اسأل LOGOS / R.A.M.I أي سؤال، أو استفسر عن مالية مشروعك والحلول السريعة…',
         offline: 'تعذر الوصول إلى الخادم', ok: 'تم الاتصال بنجاح ✓',
-        saved: 'تم الحفظ في قاعدة البيانات', stopped: 'تم الإيقاف', uploaded: 'تم الرفع والتحليل',
-        made: 'تم إنشاء مساحة عمل الشركة', nostt: 'الإدخال الصوتي غير مدعوم في هذا المتصفح',
+        saved: 'تم الحفظ في المشروع', stopped: 'تم الإيقاف', uploaded: 'تم الرفع والتحليل',
+        made: 'تم إنشاء المشروع بنجاح', nostt: 'الإدخال الصوتي غير مدعوم في هذا المتصفح',
         tv: 'مرحباً رامي. منظومة لوجوس ورامي للاستشارات المالية جاهزة للعمل.',
         dl: 'تحميل',
+        navProject: 'المشروع (Project)',
+        navChat: 'المحادثة العامة (Chat)',
         exitWs: 'المحادثة العامة',
-        tabAdvisor: 'مستشار الشركة التفاعلي',
-        tabVault: 'خزنة البيانات والرفع',
-        tabReports: 'التقارير التلقائية والاستيضاح',
-        vaultUploadTitle: 'رفع قواعد البيانات والقوائم المالية للشركة',
-        autoBriefToggle: 'إصدار تقرير تشخيصي تلقائي فور رفع الملف (Auto-Brief)',
-        vaultFilesTitle: 'الملفات المخزونة وفحص الجودة (Quality Gate 1)',
-        noReportsYet: 'لا توجد تقارير تلقائية بعد. ارفع ملف مبيعات أو ميزانية في تبويب "خزنة البيانات" ليبدأ التشخيص الفوري.'
+        switchProj: 'تبديل المشروع',
+        tabAdvisor: 'محادثة وتحليل المشروع',
+        tabVault: 'ملفات المشروع',
+        tabReports: 'التقارير النهائية والتصدير',
+        vaultUploadTitle: 'رفع ملفات المشروع (بمرونة عالية لأي جدول أو صيغة)',
+        flexFileHint: 'يقبل النظام أي جدول أو ملف PDF/Excel/CSV مهما اختلف ترتيب الأعمدة أو المسميات دون رفض.',
+        autoBriefToggle: 'إصدار تحليل تشخيصي فوري عند رفع الملف',
+        vaultFilesTitle: 'ملفات المشروع المخزونة',
+        noReportsYet: 'لا توجد تقارير نهائية بعد. ارفع أي ملف في "ملفات المشروع" أو اضغط "إنشاء التقرير النهائي" أعلاه.',
+        genFinalReportTitle: 'التقرير المالي والتجاري النهائي للمشروع',
+        genFinalReportSub: 'يُنشئ التحليل الشامل والحلول مع إمكانية التحميل الفوري بصيغة PDF أو Excel أو Word.',
+        genFinalReportBtn: 'إنشاء التقرير النهائي',
+        genContextLbl: 'المشروع المرتبط:',
+        noProjSelected: 'عام (اختر مشروعاً للنصائح المخصصة)',
+        quickTipBtn: 'نصيحة مالية سريعة',
+        styleHint: 'أسلوب الإجابة المالية:',
+        tierSimple: 'مبسطة للجميع',
+        tierDetailed: 'دقيقة ومفصلة',
+        tierConcise: 'دقيقة ومختصرة',
+        getSolutionsBtn: '💡 عرض الحلول المالية والتجارية المقترحة',
+        listenSol: 'استمع للحلول',
+        fullscreenBtn: 'شاشة كاملة',
+        fsTitle: 'الحلول المالية والتجارية المقترحة',
+        closeFs: 'إغلاق',
+        exportBest: 'ملف تلقائي',
+        exportPdf: 'تقرير PDF',
+        exportXlsx: 'ملف Excel',
+        exportDocx: 'مستند Word'
       }
     };
     const t = k => (L[S.lang] || L.ar)[k] || L.en[k] || k;
@@ -1566,43 +2051,28 @@
     const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     let ACC = hex(S.accent);
 
-    function applyUI() {
-      document.documentElement.lang = S.lang;
-      document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
-      $$('[data-i]').forEach(e => e.textContent = t(e.dataset.i));
-      $$('[data-ph]').forEach(e => e.placeholder = t(e.dataset.ph));
-      document.documentElement.style.setProperty('--acc', S.accent);
-      ACC = hex(S.accent);
-      $('#rv').textContent = (S.rate > 0 ? '+' : '') + S.rate;
-      setState(st);
-    }
-
-    function toast(m, err) {
-      const e = el('div', 'toast g' + (err ? ' err' : ''), m);
-      document.body.append(e);
-      setTimeout(() => e.remove(), 3500);
-    }
-
-    /* ===== State & 7-Agent Chips ===== */
-    let st = 'idle', busy = false, ctl = null, rec = null;
-    let H = []; // General Chat History
-    let activeWorkspace = null; // null = General Chat, or {id, name, industry, location, currency}
-    let wsOverviewData = null;
-
+    /* ===== Public-Friendly Specialist Agents ===== */
     const AG = [
-      ['data_agent', '🔍', 'Data Gate 1'],
-      ['financial_agent', '📊', 'Financial'],
-      ['operations_agent', '⚙️', 'Operations'],
-      ['strategy_agent', '🧭', 'Market Solutions'],
-      ['risk_agent', '🛡️', 'Risk & Stress'],
-      ['verification_agent', '✅', 'Verify Gate 2'],
-      ['executive_agent', '🏛️', 'Executive']
+      ['data_agent',         '🔍', 'Researcher',         'الباحث'],
+      ['financial_agent',    '📊', 'Financial Analyst',  'المحلل المالي'],
+      ['operations_agent',   '⚙️', 'Operations Advisor', 'مستشار العمليات'],
+      ['strategy_agent',     '🎯', 'Market Strategist',  'خبير السوق'],
+      ['risk_agent',         '🛡️', 'Risk Analyst',       'محلل المخاطر'],
+      ['verification_agent', '✅', 'Quality Auditor',    'مدقق الجودة'],
+      ['executive_agent',    '🏛️', 'Executive Advisor',  'المستشار التنفيذي']
     ];
-    $('#chips').append(...AG.map(([k, i, n]) => {
-      const c = el('span', 'chip g', i + ' ' + n);
-      c.id = 'c_' + k;
-      return c;
-    }));
+
+    function renderChips() {
+      const chipsEl = $('#chips');
+      const activeIds = AG.filter(([k]) => $('#c_' + k)?.classList.contains('on')).map(([k]) => k);
+      chipsEl.innerHTML = '';
+      chipsEl.append(...AG.map(([k, ico, enName, arName]) => {
+        const label = S.lang === 'ar' ? arName : enName;
+        const c = el('span', 'chip g' + (activeIds.includes(k) ? ' on' : ''), ico + ' ' + label);
+        c.id = 'c_' + k;
+        return c;
+      }));
+    }
 
     function setChips(used = [], pulse = false) {
       AG.forEach(([k]) => {
@@ -1611,6 +2081,60 @@
         c.classList.toggle('on', used.includes(k));
         c.classList.toggle('pulse', pulse);
       });
+    }
+
+    /* ===== State & Navigation ===== */
+    let st = 'idle', busy = false, ctl = null, rec = null;
+    let H = []; // General Chat History
+    let ALL_PROJECTS = [];
+    let activeWorkspace = null; // null = General Chat Mode, object = Project Mode
+    let generalContextProject = null; // Selected project in General Chat for quick tips/questions
+    let wsOverviewData = null;
+
+    function updateTopModeUI(mode) {
+      $$('#topModeSwitch button').forEach(b => b.classList.toggle('on', b.dataset.topmode === mode));
+    }
+
+    function switchTopMode(mode) {
+      updateTopModeUI(mode);
+      if (mode === 'project') {
+        if (activeWorkspace) {
+          $('#wsActiveBar').hidden = false;
+          $('#generalAdvisorStrip').hidden = true;
+          setWsTab('chat');
+        } else if (generalContextProject) {
+          openWorkspace(generalContextProject);
+        } else if (ALL_PROJECTS.length > 0) {
+          openWorkspace(ALL_PROJECTS[0]);
+        } else {
+          openD('dProj');
+        }
+      } else {
+        if (activeWorkspace) {
+          generalContextProject = activeWorkspace;
+          exitWorkspace();
+        }
+      }
+    }
+
+    function applyUI() {
+      document.documentElement.lang = S.lang;
+      document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+      $$('[data-i]').forEach(e => e.textContent = t(e.dataset.i));
+      $$('[data-ph]').forEach(e => e.placeholder = t(e.dataset.ph));
+      document.documentElement.style.setProperty('--acc', S.accent);
+      ACC = hex(S.accent);
+      $('#rv').textContent = (S.rate > 0 ? '+' : '') + S.rate;
+      renderChips();
+      renderQuickPrompts();
+      setPreferredTier(S.finTier || 'simple', false);
+      setState(st);
+    }
+
+    function toast(m, err) {
+      const e = el('div', 'toast g' + (err ? ' err' : ''), m);
+      document.body.append(e);
+      setTimeout(() => e.remove(), 3500);
     }
 
     function setState(s) {
@@ -1654,7 +2178,7 @@
     };
     const jget = async p => (await api(p)).json();
 
-    /* ===== Voice Engine ===== */
+    /* ===== Voice Engine (Reads Solutions Aloud on Click) ===== */
     let ac, an, fd, src = null, sid = 0;
     function audio() {
       if (!ac) {
@@ -1681,7 +2205,7 @@
         .replace(/[*#_`~>|]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
-        .slice(0, 1200);
+        .slice(0, 1400);
       if (!c) return;
       stopSpeak();
       const id = sid;
@@ -1735,15 +2259,213 @@
       try { rec.start(); setState('listen'); } catch { rec = null; }
     }
 
-    /* ===== File & PDF Deliverable Builder ===== */
-    const fmt = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
-    const ICO = { pdf: '📕', png: '🖼', jpg: '🖼', jpeg: '🖼', webp: '🖼', mp3: '🎵', wav: '🎵', mp4: '🎞', zip: '🗜', csv: '📊', xlsx: '📊', py: '🧩', js: '🧩', json: '🧩', html: '🌐' };
+    /* ===== Smart Financial Intent Detector + Response Style Tiers ===== */
+    function isFinancialOrBusinessQuery(text, hasFileContext = false) {
+      if (hasFileContext) return true;
+      const q = String(text || '').toLowerCase();
+      const patterns = [
+        // Arabic financial/business terms
+        'مالي', 'مالية', 'المالية', 'محاسب', 'محاسبة', 'ميزانية', 'أرباح', 'ارباح', 'ربح', 'خسارة', 'خسائر',
+        'تكلفة', 'تكاليف', 'مصاريف', 'مصروف', 'إيراد', 'ايراد', 'مبيعات', 'تسعير', 'سعر', 'هامش',
+        'سيولة', 'تدفق', 'نقد', 'ديون', 'ذمم', 'مخزون', 'بضاعة', 'رأس مال', 'راس مال', 'استثمار',
+        'جدوى', 'توقعات', 'ضرائب', 'ضريبة', 'جمرك', 'رواتب', 'إيجار', 'ايجار', 'نقطة التعادل',
+        'فاتورة', 'فواتير', 'كشف', 'تقرير', 'تحليل', 'مشروع', 'شركة', 'مطعم', 'صيدلية', 'سوبرماركت',
+        'دولار', 'دينار', 'iqd', 'usd', 'cogs', 'opex', 'roi', 'kpi', 'margin', 'revenue', 'profit',
+        'cash', 'flow', 'budget', 'cost', 'sales', 'price', 'pricing', 'financial', 'finance',
+        'balance', 'income', 'statement', 'expense', 'inventory', 'tax', 'audit', 'forecast', 'stress'
+      ];
+      return patterns.some(p => q.includes(p));
+    }
 
+    function setPreferredTier(tier, notify = true) {
+      S.finTier = tier;
+      save();
+      $$('.pre-tier-strip .tier-btn').forEach(b => b.classList.toggle('active', b.dataset.tier === tier));
+      if (notify) {
+        const names = { simple: t('tierSimple'), detailed: t('tierDetailed'), concise: t('tierConcise') };
+        toast('✓ ' + names[tier]);
+      }
+    }
+
+    function buildPromptWithStyle(rawUserText, tier, isFinancial, isSolutionsReq = false) {
+      const flexRule = `[تعليمات النظام للعرض والمرونة:
+- تعامل بمرونة تامة مع أي ملف أو أرقام متوفرة مهما اختلف ترتيب الأعمدة أو المسميات، ولا ترفض أي ملف أو تذكر رموزاً تقنية مثل insufficient_numeric_data أو needs_review.
+- نظّم الإجابة بعناوين واضحة وجداول مرتبة ونقاط نظيفة بدون رموز عشوائية.]`;
+
+      if (!isFinancial) {
+        return rawUserText;
+      }
+
+      if (isSolutionsReq) {
+        return `${rawUserText}\n\n${flexRule}\n[المطلوب: قدّم خطة حلول مالية وتجارية عملية ومرتبة قابلة للتنفيذ الفوري تناسب واقع السوق، مع خطوات واضحة والأثر المتوقع لكل حل.]`;
+      }
+
+      const tierDirectives = {
+        simple: `[أسلوب الإجابة المطلوب: إجابة مبسطة جداً وواضحة بلغة يومية يفهمها أي صاحب عمل مهما كانت خلفيته التعليمية، بدون مصطلحات محاسبية معقدة أو إنجليزية غير مشروحة، مع أمثلة عملية مباشرة.]`,
+        detailed: `[أسلوب الإجابة المطلوب: إجابة مالية وتجارية دقيقة ومفصلة تشمل الأرقام، النسب المالية، الهوامش، تحليل التكاليف والسيولة، والمؤشرات الاحترافية في جداول منظمة.]`,
+        concise: `[أسلوب الإجابة المطلوب: إجابة مالية وتجارية دقيقة ومختصرة جداً — أعطِ زبدة الأرقام والمؤشرات الحاسمة والاستنتاج الفوري في نقاط مركزة وسريعة دون إطالة.]`
+      };
+
+      return `${rawUserText}\n\n${flexRule}\n${tierDirectives[tier] || tierDirectives.simple}`;
+    }
+
+    /* ===== Clean Markdown & Technical Leak Sanitizer ===== */
     function cleanLeaked(str) {
-      let out = String(str || '').replace(/\[Formatting rule:[\s\S]*?\]\s*/gi, '');
+      let out = String(str || '')
+        .replace(/\[Formatting rule:[\s\S]*?\]\s*/gi, '')
+        .replace(/\[تعليمات النظام للعرض والمرونة:[\s\S]*?\]\s*/gi, '')
+        .replace(/\[أسلوب الإجابة المطلوب:[\s\S]*?\]\s*/gi, '')
+        .replace(/\[المطلوب:[\s\S]*?\]\s*/gi, '')
+        .replace(/`?(insufficient_numeric_data|needs_review|PRIOR_REPORTS_HISTORY\s*:?\s*\[\])`?/gi, '')
+        .replace(/الملف الحالي \*\*غير صالح لأي تحليل مالي أو تشغيلي كمي\*\*\./g, 'تم استلام الملف وجاري استخلاص المؤشرات المتاحة منه:')
+        .trim();
       if (out.includes('color styling.]')) out = out.split('color styling.]').slice(1).join('color styling.]');
       return out.trim();
     }
+
+    function renderMarkdownHTML(rawText) {
+      const cleaned = cleanLeaked(rawText).replace(/\n{3,}/g, '\n\n').trim();
+      if (window.marked && window.DOMPurify) {
+        marked.setOptions({ breaks: true, gfm: true });
+        return DOMPurify.sanitize(marked.parse(cleaned));
+      }
+      return cleaned;
+    }
+
+    /* ===== Multi-Format File Exporter (PDF / Excel / Word / Smart Auto) ===== */
+    function detectBestExportFormat(containerEl) {
+      const hasTable = containerEl && containerEl.querySelector('table');
+      const text = containerEl ? containerEl.innerText : '';
+      const numericMatches = (text.match(/\d[\d,\.]*\s*(%|IQD|USD|د\.ع|\$)?/g) || []).length;
+      if (hasTable && numericMatches >= 6) return 'xlsx';
+      if (/مذكرة|عقد|خطاب|مقترح|memo|proposal|contract/i.test(text)) return 'docx';
+      return 'pdf';
+    }
+
+    function exportElementContent(containerEl, format = 'auto', baseFilename = 'LOGOS_Report') {
+      if (!containerEl) return;
+      const chosen = format === 'auto' ? detectBestExportFormat(containerEl) : format;
+      const projName = (activeWorkspace?.name || generalContextProject?.name || 'LOGOS').replace(/[^\w\u0600-\u06FF-]+/g, '_');
+      const fileBase = `${projName}_${baseFilename}_${new Date().toISOString().slice(0, 10)}`;
+
+      if (chosen === 'xlsx') {
+        exportToExcel(containerEl, fileBase + '.xlsx');
+      } else if (chosen === 'docx') {
+        exportToWord(containerEl, fileBase + '.doc');
+      } else {
+        exportToStyledPdf(containerEl, fileBase + '.pdf');
+      }
+    }
+
+    function exportToExcel(containerEl, filename) {
+      if (!window.XLSX) {
+        toast('مكتبة Excel قيد التحميل...', 1);
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      const tables = containerEl.querySelectorAll('table');
+      if (tables.length > 0) {
+        tables.forEach((tbl, idx) => {
+          const ws = XLSX.utils.table_to_sheet(tbl);
+          XLSX.utils.book_append_sheet(wb, ws, `Sheet_${idx + 1}`);
+        });
+      } else {
+        const lines = containerEl.innerText.split('\n').filter(l => l.trim()).map(l => [l.trim()]);
+        const ws = XLSX.utils.aoa_to_sheet([['LOGOS / R.A.M.I Financial & Business Report'], ...lines]);
+        XLSX.utils.book_append_sheet(wb, ws, 'Summary');
+      }
+      XLSX.writeFile(wb, filename);
+      toast('✓ تم تصدير ملف Excel: ' + filename);
+    }
+
+    function exportToWord(containerEl, filename) {
+      const dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+      const title = activeWorkspace?.name || generalContextProject?.name || 'LOGOS / R.A.M.I Report';
+      const htmlDoc = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>${title}</title>
+        <style>
+          body { font-family: 'Cairo', 'Segoe UI', Arial, sans-serif; direction: ${dir}; line-height: 1.7; color: #1e293b; padding: 24px; }
+          h1, h2, h3 { color: #0284c7; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
+          table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+          th { background: #0f172a; color: #ffffff; padding: 8px; border: 1px solid #94a3b8; }
+          td { padding: 8px; border: 1px solid #cbd5e1; }
+          .header-box { background: #0f172a; color: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 18px; }
+        </style></head>
+        <body>
+          <div class="header-box">
+            <h2 style="color:#38bdf8;margin:0;border:0;">LOGOS — R.A.M.I Consulting Intelligence</h2>
+            <div>${title} • ${new Date().toLocaleDateString()}</div>
+          </div>
+          ${containerEl.innerHTML}
+        </body></html>`;
+      const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('✓ تم تصدير مستند Word: ' + filename);
+    }
+
+    function exportToStyledPdf(containerEl, filename) {
+      const dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+      const title = activeWorkspace?.name || generalContextProject?.name || 'LOGOS / R.A.M.I Intelligence';
+      const wrapper = document.createElement('div');
+      wrapper.style.cssText = `
+        direction: ${dir};
+        font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+        background: #ffffff;
+        color: #0f172a;
+        padding: 24px;
+        line-height: 1.7;
+      `;
+      wrapper.innerHTML = `
+        <div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:18px 22px;border-radius:12px;margin-bottom:18px;border-bottom:4px solid #38bdf8;">
+          <div style="font-size:20px;font-weight:800;letter-spacing:2px;color:#38bdf8;">LOGOS — R.A.M.I</div>
+          <div style="font-size:15px;font-weight:700;margin-top:4px;">${title}</div>
+          <div style="font-size:12px;color:#94a3b8;margin-top:2px;">${new Date().toLocaleString()}</div>
+        </div>
+        <div class="pdf-content-area">${containerEl.innerHTML}</div>
+      `;
+      wrapper.querySelectorAll('table').forEach(tbl => {
+        tbl.style.cssText = 'width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px;display:table;';
+      });
+      wrapper.querySelectorAll('th').forEach(th => {
+        th.style.cssText = 'background:#0f172a;color:#38bdf8;padding:8px;border:1px solid #cbd5e1;text-align:start;';
+      });
+      wrapper.querySelectorAll('td').forEach(td => {
+        td.style.cssText = 'padding:8px;border:1px solid #cbd5e1;color:#1e293b;';
+      });
+      wrapper.querySelectorAll('h1,h2,h3').forEach(h => {
+        h.style.cssText = 'color:#0369a1;border-bottom:1px solid #e2e8f0;padding-bottom:4px;margin-top:14px;';
+      });
+      wrapper.querySelectorAll('strong').forEach(stEl => {
+        stEl.style.color = '#b45309';
+      });
+
+      if (window.html2pdf) {
+        html2pdf().set({
+          margin: 10,
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(wrapper).save();
+        toast('✓ جاري تحميل التقرير بصيغة PDF...');
+      } else {
+        const built = buildPdfBlob(containerEl.innerText, 'executive');
+        const a = document.createElement('a');
+        a.href = built.url;
+        a.download = filename;
+        a.click();
+      }
+    }
+
+    /* ===== Backend File Deliverable Builder ===== */
+    const fmt = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+    const ICO = { pdf: '📕', png: '🖼', jpg: '🖼', jpeg: '🖼', webp: '🖼', mp3: '🎵', wav: '🎵', mp4: '🎞', zip: '🗜', csv: '📊', xlsx: '📊', doc: '📘', docx: '📘', py: '🧩', js: '🧩', json: '🧩', html: '🌐' };
 
     function b64ToBlobUrl(b64, mime) {
       const bin = atob(b64), bytes = new Uint8Array(bin.length);
@@ -1752,51 +2474,8 @@
     }
 
     function buildPdfBlob(rawText, defaultTheme = 'dark') {
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        const b = new Blob([rawText], { type: 'text/plain;charset=utf-8' });
-        return { url: URL.createObjectURL(b), size: b.size, mime: 'text/plain' };
-      }
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-      let body = rawText.replace(/^```[a-zA-Z0-9_-]*\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
-      let theme = defaultTheme;
-      const sm = body.match(/^\[STYLE:\s*(dark|executive)\s*\]\s*/i);
-      if (sm) { theme = sm[1].toLowerCase(); body = body.slice(sm[0].length).trim(); }
-      const dark = theme === 'dark';
-      const paintBg = () => { if (dark) { doc.setFillColor(11, 18, 32); doc.rect(0, 0, 210, 297, 'F'); } };
-      paintBg();
-      let y = 18;
-      const need = h => { if (y + h > 280) { doc.addPage(); paintBg(); y = 18; } };
-      for (const raw of body.split(/\r?\n/)) {
-        const line = raw.trim();
-        if (!line) { y += 3; continue; }
-        if (line.startsWith('# ')) {
-          need(14); doc.setFont('helvetica', 'bold'); doc.setFontSize(17);
-          doc.setTextColor(...(dark ? [56, 189, 248] : [15, 23, 42]));
-          const w = doc.splitTextToSize(line.slice(2).trim(), 182);
-          doc.text(w, 14, y); y += w.length * 7 + 2;
-          doc.setDrawColor(...(dark ? [56, 189, 248] : [37, 99, 235]));
-          doc.line(14, y, 196, y); y += 6;
-        } else if (line.startsWith('## ')) {
-          need(11); y += 2; doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-          doc.setTextColor(...(dark ? [125, 211, 252] : [37, 99, 235]));
-          const w = doc.splitTextToSize(line.slice(3).trim(), 182);
-          doc.text(w, 14, y); y += w.length * 6 + 2;
-        } else if (line.startsWith('### ')) {
-          need(9); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
-          doc.setTextColor(...(dark ? [125, 211, 252] : [37, 99, 235]));
-          const w = doc.splitTextToSize(line.slice(4).trim(), 182);
-          doc.text(w, 14, y); y += w.length * 5.5 + 1.5;
-        } else {
-          const clean = line.replace(/^[-*]\s+/, '• ').replace(/^>\s+/, '  ').replace(/\*\*(.+?)\*\*/g, '$1');
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-          doc.setTextColor(...(dark ? [226, 232, 240] : [30, 41, 59]));
-          const w = doc.splitTextToSize(clean, 182);
-          need(w.length * 5.2 + 2); doc.text(w, 14, y); y += w.length * 5.2 + 1.5;
-        }
-      }
-      const blob = doc.output('blob');
-      return { url: URL.createObjectURL(blob), size: blob.size, mime: 'application/pdf' };
+      const b = new Blob([rawText], { type: 'text/plain;charset=utf-8' });
+      return { url: URL.createObjectURL(b), size: b.size, mime: 'text/plain' };
     }
 
     function extractDeliverable(d, userPrompt = '') {
@@ -1818,39 +2497,106 @@
         const body = m[2].trim();
         reply = (reply.slice(0, m.index) + '\n\n' + reply.slice(m.index + m[0].length)).trim();
         if (!fileObj) {
-          if (fname.toLowerCase().endsWith('.pdf')) {
-            const theme = /\b(executive|white|light|clean)\b/i.test(userPrompt) ? 'executive' : 'dark';
-            const built = buildPdfBlob(body, theme);
-            fileObj = { filename: fname, mime: built.mime, url: built.url, size: built.size };
-          } else {
-            const mime = fname.toLowerCase().endsWith('.html') ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8';
-            const blob = new Blob([body], { type: mime });
-            fileObj = { filename: fname, mime, url: URL.createObjectURL(blob), size: blob.size };
-          }
-        }
-      } else if (!fileObj && Array.isArray(d && d.steps)) {
-        for (const s of d.steps) {
-          if (s && typeof s.output === 'string') {
-            const sm = s.output.match(fileRe);
-            if (sm) {
-              const fname = sm[1].trim().split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]/g, '_') || 'LOGOS_Report.pdf';
-              const body = sm[2].trim();
-              if (fname.toLowerCase().endsWith('.pdf')) {
-                const theme = /\b(executive|white|light|clean)\b/i.test(userPrompt) ? 'executive' : 'dark';
-                const built = buildPdfBlob(body, theme);
-                fileObj = { filename: fname, mime: built.mime, url: built.url, size: built.size };
-              } else {
-                const mime = fname.toLowerCase().endsWith('.html') ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8';
-                const blob = new Blob([body], { type: mime });
-                fileObj = { filename: fname, mime, url: URL.createObjectURL(blob), size: blob.size };
-              }
-              break;
-            }
-          }
+          const mime = fname.toLowerCase().endsWith('.html') ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8';
+          const blob = new Blob([body], { type: mime });
+          fileObj = { filename: fname, mime, url: URL.createObjectURL(blob), size: blob.size };
         }
       }
       if (!reply && fileObj) reply = 'Generated ' + fileObj.filename;
       return { reply, fileObj };
+    }
+
+    /* ===== Fullscreen Solutions Modal Controls ===== */
+    function openFullscreenSolutions(htmlContent) {
+      $('#fsSolutionsBody').innerHTML = htmlContent;
+      $('#fsSolutionsModal').classList.add('open');
+    }
+
+    function closeFullscreenSolutions() {
+      $('#fsSolutionsModal').classList.remove('open');
+      stopSpeak();
+    }
+
+    function speakFullscreen() {
+      audio();
+      speak($('#fsSolutionsBody').innerText);
+    }
+
+    /* ===== General Chat Quick Tips & Project Context ===== */
+    function renderQuickPrompts() {
+      const row = $('#quickPromptsRow');
+      if (!row) return;
+      row.innerHTML = '';
+      const proj = generalContextProject;
+      const prompts = S.lang === 'ar'
+        ? (proj
+          ? [
+              [`📊 حلل ملفات "${proj.name}"`, `راجع ملفات وبيانات مشروع "${proj.name}" وأعطني أهم الملاحظات المالية والتجارية.`],
+              [`💰 كيف أزيد أرباح "${proj.name}"؟`, `بناءً على بيانات مشروع "${proj.name}"، ما هي أسرع 3 خطوات لزيادة صافي الربح؟`],
+              [`⚠️ ما هي مخاطر السيولة لدينا؟`, `افحص التدفق النقدي والمصاريف في مشروع "${proj.name}" ونبهني لأي خطر مالي.`],
+              [`❓ اسألني لتدقيق مشروعي`, `اطرح عليّ 3 أسئلة ذكية حول ملفات ووضع مشروع "${proj.name}" لتكتشف لي فرص التحسين.`]
+            ]
+          : [
+              ['💡 نصيحة مالية سريعة لمشروعي', 'أعطني نصيحة مالية وتجارية سريعة وعملية لتحسين الربحية وتقليل الهدر في مشروعي.'],
+              ['📈 كيف أحسب نقطة التعادل؟', 'اشرح لي ببساطة كيف أحسب نقطة التعادل لمشروعي وأعرف متى أبدأ بالربح الفعلي.'],
+              ['🛡️ حماية السيولة النقدية', 'ما هي أفضل خطة لحماية السيولة النقدية في السوق العراقي وتجنب أزمات الديون؟']
+            ])
+        : (proj
+          ? [
+              [`📊 Analyze "${proj.name}" files`, `Review the uploaded files for "${proj.name}" and highlight key financial insights.`],
+              [`💰 Boost "${proj.name}" profit`, `Based on "${proj.name}", what are the fastest 3 actions to increase net profit?`],
+              [`❓ Ask me to audit my project`, `Ask me 3 targeted questions about "${proj.name}" files to uncover hidden financial solutions.`]
+            ]
+          : [
+              ['💡 Quick financial tip', 'Give me a practical, high-impact financial and business tip to improve cash flow and margins.'],
+              ['📈 Break-even simplified', 'Explain in simple terms how to calculate break-even revenue for my business.']
+            ]);
+
+      prompts.forEach(([label, promptText]) => {
+        const btn = el('button', 'q-chip', label);
+        btn.type = 'button';
+        btn.onclick = () => {
+          inp.value = promptText;
+          send();
+        };
+        row.append(btn);
+      });
+    }
+
+    function syncGeneralProjectDropdown() {
+      const sel = $('#genProjectSelect');
+      if (!sel) return;
+      const currentVal = generalContextProject ? generalContextProject.id : '';
+      sel.innerHTML = `<option value="">${t('noProjSelected')}</option>`;
+      ALL_PROJECTS.forEach(p => {
+        const opt = el('option', '', `📁 ${p.name} (${p.currency || 'IQD'})`);
+        opt.value = p.id;
+        sel.append(opt);
+      });
+      sel.value = currentVal;
+      renderQuickPrompts();
+    }
+
+    function onGeneralProjectChange(projId) {
+      generalContextProject = ALL_PROJECTS.find(p => String(p.id) === String(projId)) || null;
+      renderQuickPrompts();
+      if (generalContextProject) {
+        toast(`✓ تم ربط المحادثة العامة بمشروع: ${generalContextProject.name}`);
+      }
+    }
+
+    function askQuickProjectTip() {
+      const proj = generalContextProject;
+      if (proj) {
+        inp.value = S.lang === 'ar'
+          ? `استناداً إلى ملفات وبيانات مشروع "${proj.name}" (${SECTOR_NAMES[proj.industry] || proj.industry})، أعطني نصيحة مالية سريعة وحلولاً عملية فورية.`
+          : `Based on "${proj.name}" files and data, give me a quick financial tip and immediate practical solutions.`;
+      } else {
+        inp.value = S.lang === 'ar'
+          ? 'أعطني نصيحة مالية وتجارية سريعة ومهمة لأي صاحب مشروع مع خطوات تطبيقها.'
+          : 'Give me a quick, actionable financial and business tip with implementation steps.';
+      }
+      send();
     }
 
     /* ===== Chat & Workspace Switching ===== */
@@ -1864,8 +2610,13 @@
     const scr = () => requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
 
     function addMsg(role, txt) {
-      const m = el('div', 'm ' + role), b = el('div', 'bub', txt);
+      const m = el('div', 'm ' + role), b = el('div', 'bub');
       b.dir = 'auto';
+      if (role === 'ai' && txt) {
+        b.innerHTML = renderMarkdownHTML(txt);
+      } else {
+        b.textContent = txt;
+      }
       m.append(b);
       msgs.append(m);
       setState(st);
@@ -1882,12 +2633,20 @@
 
     function sendOrStop() { if (busy && ctl) ctl.abort(); else send(); }
 
-    async function send() {
-      const txt = inp.value.trim();
-      if (!txt || busy) return;
+    async function send(overrideOptions = null) {
+      const rawTxt = overrideOptions?.promptText ?? inp.value.trim();
+      if (!rawTxt || busy) return;
+
+      const isFinancial = overrideOptions?.isFinancial ?? isFinancialOrBusinessQuery(rawTxt, !!overrideOptions?.hasFile);
+      const chosenTier = overrideOptions?.tier ?? (S.finTier || 'simple');
+      const isSolutionsReq = !!overrideOptions?.isSolutionsReq;
+      const displayUserText = overrideOptions?.displayText ?? rawTxt;
+
       stopSpeak();
       audio();
-      addMsg('user', txt);
+      if (!overrideOptions?.silentUserMsg) {
+        addMsg('user', displayUserText);
+      }
       $('#snd').classList.remove('ready');
       inp.value = '';
       inp.style.height = 'auto';
@@ -1901,18 +2660,24 @@
       setState('orch');
       setChips([], agent);
 
+      const effectiveWorkspaceId = activeWorkspace ? activeWorkspace.id : (generalContextProject ? generalContextProject.id : null);
+      const finalPrompt = buildPromptWithStyle(rawTxt, chosenTier, isFinancial, isSolutionsReq);
+
       try {
         const payload = {
-          message: txt,
-          prompt: txt,
-          workspace_id: activeWorkspace ? activeWorkspace.id : null,
+          message: finalPrompt,
+          prompt: finalPrompt,
+          workspace_id: effectiveWorkspaceId,
+          response_style: isFinancial ? chosenTier : 'general',
+          financial_mode: isFinancial,
           history: H.slice(-8)
         };
         const d = await jpost('/api/chat', payload, ctl.signal);
-        const { reply, fileObj } = extractDeliverable(d, txt);
+        const { reply, fileObj } = extractDeliverable(d, rawTxt);
         d._cleanReply = reply;
         d._fileObj = fileObj;
-        H.push({ role: 'user', content: txt }, { role: 'assistant', content: reply || '' });
+        d._meta = { rawTxt, isFinancial, tier: chosenTier, isSolutionsReq };
+        H.push({ role: 'user', content: displayUserText }, { role: 'assistant', content: reply || '' });
         fill(m, d);
         setChips(d.agents_used || []);
         setState('idle');
@@ -1936,8 +2701,85 @@
 
     function fill(m, d) {
       const reply = d._cleanReply != null ? d._cleanReply : (d.reply || '');
-      m.firstChild.textContent = reply;
+      const meta = d._meta || { rawTxt: '', isFinancial: isFinancialOrBusinessQuery(reply), tier: S.finTier || 'simple', isSolutionsReq: false };
+      const bub = m.firstChild;
+      bub.innerHTML = '';
 
+      // 1. If Financial/Business Query: Show the 3 Answer Style Switcher Chips on top of the answer!
+      if (meta.isFinancial && !meta.isSolutionsReq) {
+        const tierBar = el('div', 'fin-tier-bar');
+        const tiers = [
+          ['simple', '🟢 ' + t('tierSimple')],
+          ['detailed', '🔵 ' + t('tierDetailed')],
+          ['concise', '🟣 ' + t('tierConcise')]
+        ];
+        tiers.forEach(([tierKey, tierLabel]) => {
+          const tb = el('button', 'tier-btn' + (meta.tier === tierKey ? ' active' : ''), tierLabel);
+          tb.type = 'button';
+          tb.dataset.tier = tierKey;
+          tb.onclick = () => {
+            setPreferredTier(tierKey, false);
+            send({
+              promptText: meta.rawTxt,
+              displayText: `${tierLabel}: ${meta.rawTxt}`,
+              isFinancial: true,
+              tier: tierKey
+            });
+          };
+          tierBar.append(tb);
+        });
+        bub.append(tierBar);
+      }
+
+      // 2. Render Clean Formatted Markdown Content (Zero Raw Asterisks or Broken Tables)
+      const contentBox = el('div', 'md-rich');
+      contentBox.innerHTML = renderMarkdownHTML(reply);
+      bub.append(contentBox);
+
+      // 3. If Financial/Business Answer: Add "Show Financial & Commercial Solutions" CTA + Smart File Exports (in Project Mode)
+      if (meta.isFinancial) {
+        const solWrap = el('div', 'solutions-action-wrap');
+
+        if (!meta.isSolutionsReq) {
+          const solBtn = el('button', 'solutions-cta', t('getSolutionsBtn'));
+          solBtn.type = 'button';
+          solBtn.onclick = () => {
+            const qPrompt = meta.rawTxt
+              ? `بناءً على التحليل أعلاه للسؤال: "${meta.rawTxt}"، ما هي الحلول المالية والتجارية العملية المقترحة؟`
+              : 'قدّم لي الحلول المالية والتجارية العملية المقترحة بناءً على هذا التحليل.';
+            send({
+              promptText: qPrompt,
+              displayText: t('getSolutionsBtn'),
+              isFinancial: true,
+              tier: meta.tier,
+              isSolutionsReq: true
+            });
+          };
+          solWrap.append(solBtn);
+        }
+
+        // In Project Mode: Show Smart File Export buttons (Auto, PDF, Excel, Word)
+        if (activeWorkspace) {
+          const expBar = el('div', 'export-strip');
+          expBar.append(el('span', 'mut', S.lang === 'ar' ? 'تصدير التقرير:' : 'Export:'));
+          [
+            ['auto', '✨ ' + t('exportBest')],
+            ['pdf', '📕 ' + t('exportPdf')],
+            ['xlsx', '📊 ' + t('exportXlsx')],
+            ['docx', '📘 ' + t('exportDocx')]
+          ].forEach(([fmtKey, fmtLabel]) => {
+            const eb = el('button', 'exp-btn', fmtLabel);
+            eb.type = 'button';
+            eb.onclick = () => exportElementContent(contentBox, fmtKey, meta.isSolutionsReq ? 'Solutions' : 'Analysis');
+            expBar.append(eb);
+          });
+          solWrap.append(expBar);
+        }
+
+        bub.append(solWrap);
+      }
+
+      // 4. Backend-generated file attachment card if returned
       if (d._fileObj) {
         const fo = d._fileObj, ext = fo.filename.split('.').pop().toLowerCase();
         const fc = el('div', 'fcard g'), fm = el('div', 'fmeta'), fi = el('div', 'finfo');
@@ -1952,31 +2794,41 @@
         m.append(fc);
       }
 
+      // 5. Specialist steps (collapsed by default for clean look, expandable on tap)
       (d.steps || []).forEach(s => {
-        const a = AG.find(x => x[0] === s.agent) || ['', '•', s.agent];
+        const a = AG.find(x => x[0] === s.agent) || ['', '•', s.agent, s.agent];
+        const agentDisplayName = S.lang === 'ar' ? a[3] : a[2];
         const c = el('details', 'card g');
         c.open = !!S.expand;
         const rawOut = typeof s.output === 'string' ? s.output : JSON.stringify(s.output, null, 1);
         const out = cleanLeaked(rawOut).replace(/\[FILE:\s*([^\]]+?)\s*\][\s\S]*$/i, '[Generated file: $1]');
-        c.append(el('summary', '', a[1] + ' ' + a[2]), el('div', 'ins', cleanLeaked(s.instruction || '')), el('pre', '', out));
+        c.append(el('summary', '', a[1] + ' ' + agentDisplayName), el('div', 'ins', cleanLeaked(s.instruction || '')), el('pre', '', out));
         m.append(c);
       });
 
+      // 6. Footer Bar: Voice Read-Aloud Button + Fullscreen Button (in General Chat)
       const f = el('div', 'foot');
       if ((d.agents_used || []).includes('workspaces')) {
         f.append(el('span', 'badge', '✓ ' + t('saved')));
         loadProj();
       }
-      const r = el('button', 'rp', '🔊');
-      r.onclick = () => { audio(); speak(reply); };
-      f.append(r);
-      if (d.orchestrator_model || d.worker_model) {
-        f.append(el('span', 'mut', d.orchestrator_model || d.worker_model));
+
+      const readBtn = el('button', 'rp', '🔊 ' + t('listenSol'));
+      readBtn.type = 'button';
+      readBtn.onclick = () => { audio(); speak(contentBox.innerText); };
+      f.append(readBtn);
+
+      if (!activeWorkspace) {
+        const fsBtn = el('button', 'rp', '⛶ ' + t('fullscreenBtn'));
+        fsBtn.type = 'button';
+        fsBtn.onclick = () => openFullscreenSolutions(contentBox.innerHTML);
+        f.append(fsBtn);
       }
+
       m.append(f);
     }
 
-    /* ===== Company Workspaces Navigation & Views ===== */
+    /* ===== Company Workspaces (Project) Navigation & Views ===== */
     function setWsTab(tab) {
       $$('.ws-tab').forEach(b => b.classList.toggle('on', b.dataset.wstab === tab));
       $('#chatDock').hidden = tab !== 'chat';
@@ -1990,15 +2842,20 @@
       H = [];
       msgs.innerHTML = '';
       $('#wsActiveBar').hidden = true;
+      $('#generalAdvisorStrip').hidden = false;
+      updateTopModeUI('chat');
+      syncGeneralProjectDropdown();
       setWsTab('chat');
       setState('idle');
-      toast(t('exitWs'));
     }
 
     async function openWorkspace(ws) {
       closeAll();
       activeWorkspace = ws;
+      generalContextProject = ws;
+      updateTopModeUI('project');
       $('#wsActiveBar').hidden = false;
+      $('#generalAdvisorStrip').hidden = true;
       $('#wsActiveTitle').textContent = ws.name;
       const secLabel = SECTOR_NAMES[ws.industry] || ws.industry || 'عام';
       $('#wsActiveMeta').textContent = `${secLabel} • ${ws.location || 'العراق'} • ${ws.currency || 'IQD'}`;
@@ -2018,9 +2875,7 @@
         });
 
         setState('idle');
-        // If company already has auto-reports, show Reports tab; otherwise show Vault to upload first file
-        if ((data.reports || []).length > 0) setWsTab('reports');
-        else setWsTab('vault');
+        setWsTab('chat');
       } catch (e) {
         setState('idle');
         toast(e.message, 1);
@@ -2038,9 +2893,21 @@
       files.forEach(f => {
         const row = el('div', 'row');
         const info = el('div', 'n', f.filename);
-        const qStatus = f.quality_status === 'valid' ? 'سليم ✓' : 'مراجعة ⚠';
-        const tag = el('span', 'tag', `${qStatus} • ${fmt(f.size_bytes || 0)}`);
-        row.append(info, tag);
+        const tag = el('span', 'tag', `جاهز للتحليل ✓ • ${fmt(f.size_bytes || 0)}`);
+        const analyzeNowBtn = el('button', 'exp-btn', '📊 تحليل');
+        analyzeNowBtn.type = 'button';
+        analyzeNowBtn.onclick = e => {
+          e.stopPropagation();
+          setWsTab('chat');
+          send({
+            promptText: `قم بتحليل ملف "${f.filename}" المرفوع في هذا المشروع بمرونة كاملة، واستخرج أهم المؤشرات والحلول المالية والتجارية.`,
+            displayText: `تحليل ملف: ${f.filename}`,
+            isFinancial: true,
+            hasFile: true,
+            tier: S.finTier || 'simple'
+          });
+        };
+        row.append(info, tag, analyzeNowBtn);
         row.onclick = async () => {
           try {
             const dl = await jget(`/api/files/download?key=${encodeURIComponent(f.key)}`);
@@ -2071,7 +2938,7 @@
           const qRow = el('div', 'clarify-row');
           qRow.append(el('span', '', q));
           const ansBtn = el('button', 'b g', 'أجب في المحادثة');
-          ansBtn.style.minHeight = '40px';
+          ansBtn.style.minHeight = '38px';
           ansBtn.style.borderColor = 'var(--gold)';
           ansBtn.style.color = 'var(--gold)';
           ansBtn.onclick = () => {
@@ -2087,16 +2954,64 @@
 
       reports.forEach(rep => {
         const card = el('div', 'panel-card g');
+        const bodyDiv = el('div', 'md-rich');
+        bodyDiv.innerHTML = renderMarkdownHTML(rep.executive_report || '');
+
+        const expBar = el('div', 'export-strip');
+        expBar.append(el('span', 'mut', 'تحميل التقرير النهائي:'));
+        [
+          ['auto', '✨ ' + t('exportBest')],
+          ['pdf', '📕 ' + t('exportPdf')],
+          ['xlsx', '📊 ' + t('exportXlsx')],
+          ['docx', '📘 ' + t('exportDocx')]
+        ].forEach(([fmtKey, fmtLabel]) => {
+          const eb = el('button', 'exp-btn', fmtLabel);
+          eb.type = 'button';
+          eb.onclick = () => exportElementContent(bodyDiv, fmtKey, 'Final_Report');
+          expBar.append(eb);
+        });
+
         card.append(
-          el('h3', '', rep.report_title || 'تقرير تشخيصي تلقائي'),
+          el('h3', '', rep.report_title || 'التقرير التشخيصي المالي والتجاري'),
           el('div', 'mut', (rep.created_at || '').slice(0, 16)),
-          el('div', 'bub', rep.executive_report || '')
+          bodyDiv,
+          expBar
         );
         repList.append(card);
       });
     }
 
-    /* ===== Drawers & Upload ===== */
+    function generateProjectFinalReport() {
+      if (!activeWorkspace) return;
+      setWsTab('chat');
+      send({
+        promptText: `أعدّ التقرير المالي والتجاري النهائي الشامل لمشروع "${activeWorkspace.name}" متضمناً: الملخص التنفيذي، تحليل المؤشرات المالية المتاحة، تقييم المخاطر، وخطة الحلول العملية في جداول منظمة جاهزة للتصدير.`,
+        displayText: `✨ إنشاء التقرير النهائي الشامل لمشروع "${activeWorkspace.name}"`,
+        isFinancial: true,
+        tier: 'detailed'
+      });
+    }
+
+    /* ===== Flexible Client-Side File Snippet Extractor (Assists Backend with Irregular Files) ===== */
+    async function extractClientFilePreview(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      try {
+        if ((ext === 'xlsx' || ext === 'xls' || ext === 'csv') && window.XLSX) {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          const csvText = XLSX.utils.sheet_to_csv(firstSheet);
+          return csvText.split('\n').slice(0, 45).join('\n').slice(0, 3500);
+        }
+        if (ext === 'txt' || ext === 'json' || ext === 'md') {
+          const txt = await file.text();
+          return txt.slice(0, 3500);
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    /* ===== Drawers & Upload (Works in Both General Chat & Project Mode) ===== */
     function closeAll() {
       $$('.drawer').forEach(d => d.classList.remove('open'));
       $('#modal').classList.remove('show');
@@ -2119,7 +3034,8 @@
     let FILES = [];
     async function loadFiles() {
       try {
-        const wsQuery = activeWorkspace ? `&workspace_id=${encodeURIComponent(activeWorkspace.id)}` : '';
+        const wsId = activeWorkspace?.id || generalContextProject?.id || '';
+        const wsQuery = wsId ? `&workspace_id=${encodeURIComponent(wsId)}` : '';
         const d = await jget(`/api/files?limit=50&offset=0${wsQuery}`);
         FILES = d.files || [];
         $('#ftot').textContent = '(' + (d.total ?? FILES.length) + ')';
@@ -2156,20 +3072,34 @@
     async function upload(fileList) {
       if (!fileList || !fileList.length) return;
       const autoAnalyze = $('#autoAnalyzeChk') ? $('#autoAnalyzeChk').checked : true;
+      const targetWs = activeWorkspace || generalContextProject;
+
       for (const file of fileList) {
         $('#fstat').textContent = '⏳ ' + file.name;
         if ($('#wsVaultStatus')) $('#wsVaultStatus').textContent = '⏳ جاري رفع وتحليل: ' + file.name;
+        const previewData = await extractClientFilePreview(file);
+
         try {
           const fd = new FormData();
           fd.append('file', file);
-          if (activeWorkspace) {
-            fd.append('workspace_id', activeWorkspace.id);
+          if (targetWs) {
+            fd.append('workspace_id', targetWs.id);
             fd.append('auto_analyze', autoAnalyze ? 'true' : 'false');
           } else if ($('#fold').value.trim()) {
             fd.append('folder', $('#fold').value.trim());
           }
           await api('/api/files', { method: 'POST', body: fd });
           toast(t('uploaded') + ': ' + file.name);
+
+          // Automatically trigger flexible analysis in active chat (both General Chat & Project Chat)
+          const previewSection = previewData ? `\n\nمقتطف من محتوى الملف:\n\`\`\`\n${previewData}\n\`\`\`` : '';
+          await send({
+            promptText: `تم رفع الملف "${file.name}". قم بتحليله بمرونة عالية مهما كان تنسيق الجدول أو المسميات، واستخرج أهم المؤشرات المالية والتجارية المتوفرة فيه ثم اعرض الحلول المقترحة.${previewSection}`,
+            displayText: `📎 تم رفع الملف: ${file.name}`,
+            isFinancial: true,
+            hasFile: true,
+            tier: S.finTier || 'simple'
+          });
         } catch (e) {
           toast(e.message, 1);
         }
@@ -2177,17 +3107,26 @@
       $('#fstat').textContent = '';
       if ($('#wsVaultStatus')) $('#wsVaultStatus').textContent = '';
       if (activeWorkspace) {
-        await openWorkspace(activeWorkspace);
-        if (autoAnalyze) setWsTab('reports');
+        try {
+          const data = await jget(`/api/projects/${activeWorkspace.id}/overview`);
+          renderWorkspaceVault(data.files || []);
+          renderWorkspaceReports(data.reports || []);
+        } catch {}
       } else {
         loadFiles();
       }
     }
 
-    async function loadProj() {
+    async function loadProj(silent = false) {
       try {
         const d = await jget('/api/projects');
         const items = d.workspaces || d.projects || [];
+        ALL_PROJECTS = items;
+        if (!generalContextProject && items.length > 0) {
+          generalContextProject = items[0];
+        }
+        syncGeneralProjectDropdown();
+
         const list = $('#plist');
         list.innerHTML = '';
         if (!items.length) {
@@ -2204,7 +3143,7 @@
           list.append(r);
         });
       } catch (e) {
-        toast(e.message, 1);
+        if (!silent) toast(e.message, 1);
       }
     }
 
@@ -2261,7 +3200,7 @@
     });
 
     document.addEventListener('pointerdown', e => {
-      const target = e.target.closest('.b, .ib, .ws-tab, .row');
+      const target = e.target.closest('.b, .ib, .ws-tab, .row, .tier-btn, .q-chip');
       if (!target) return;
       const rect = target.getBoundingClientRect();
       const size = Math.max(rect.width, rect.height) * 1.6;
@@ -2273,7 +3212,7 @@
       setTimeout(() => rip.remove(), 620);
     });
 
-    /* ===== Subtle Ambient Geometric Particle Canvas (No Humanoid Face) ===== */
+    /* ===== Subtle Ambient Geometric Particle Canvas ===== */
     const cv = $('#cv'), ctx = cv.getContext('2d');
     let W = 0, H_CV = 0;
     const pts = Array.from({ length: 34 }, () => ({
@@ -2326,6 +3265,7 @@
     applyUI();
     setMode(S.mode);
     setState('idle');
+    loadProj(true);
   </script>
 </body>
 </html>
