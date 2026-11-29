@@ -1,4 +1,4 @@
-"""R.A.M.I Multi-Agent Financial & Business Intelligence Orchestrator for Jarvis."""
+"""R.A.M.I Multi-Agent Financial & Business Intelligence Consulting Orchestrator."""
 import asyncio
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -8,18 +8,23 @@ import re
 from typing import Any
 import urllib.parse
 import urllib.request
-import uuid
 
-import boto3
-from botocore.config import Config
 from openai import AsyncOpenAI, OpenAIError
-import psycopg
+
+from app.database.connection import (
+    append_workspace_message,
+    fetch_workspace_history,
+    list_all_workspaces,
+    save_workspace_report,
+)
+from app.storage.cloud_storage import load_workspace_vault
+from services.financial_engine import get_sector_playbook, run_financial_analysis
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_WORKER_MODEL = "qwen/qwen3.8-27b"
 
 _FILE_TAG_RE = re.compile(
-    r"\[FILE:\s*[^\]]+?\s*\].*?\[/FILE\]",
+    r"\[FILE:\s*([^\]]+?)\s*\](.*?)\[/FILE\]",
     re.DOTALL | re.IGNORECASE,
 )
 
@@ -34,7 +39,6 @@ class AgentEndpoint:
 
 
 def _clean_text(text: str) -> str:
-    """Remove hidden reasoning tags if returned by reasoning models."""
     cleaned = re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL)
     return cleaned.strip()
 
@@ -52,156 +56,17 @@ def _extract_json(text: str, fallback: dict[str, Any]) -> dict[str, Any]:
     return fallback
 
 
-# ---------------------------------------------------------------------------
-# Deterministic Python Financial & Stress-Testing Engine (Zero-Hallucination Math)
-# ---------------------------------------------------------------------------
+def extract_file_deliverables(text: str) -> list[dict[str, str]]:
+    files: list[dict[str, str]] = []
+    for match in _FILE_TAG_RE.finditer(text or ""):
+        fname = match.group(1).strip()
+        content = match.group(2).strip()
+        if fname and content:
+            files.append({"filename": fname, "content": content})
+    return files
 
-_METRIC_PATTERNS: dict[str, list[str]] = {
-    "revenue": [
-        r"(?:total\s+)?(?:revenue|sales|turnover)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:إجمالي\s+)?(?:الإيرادات|المبيعات)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-    "cogs": [
-        r"(?:cogs|cost\s+of\s+goods\s+sold|cost\s+of\s+sales|purchases)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:تكلفة\s+البضاعة\s+المباعة|تكلفة\s+المبيعات|تكلفة\s+المشتريات)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-    "opex": [
-        r"(?:opex|operating\s+expenses|overhead)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:المصاريف\s+التشغيلية|المصروفات\s+التشغيلية)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-    "fixed_costs": [
-        r"(?:fixed\s+costs?)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:التكاليف\s+الثابتة)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-    "cash": [
-        r"(?:cash(?:\s+and\s+equivalents)?|cash\s+balance)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:النقدية|السيولة\s+النقدية|الرصيد\s+النقدي)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-    "current_assets": [
-        r"(?:current\s+assets)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:الأصول\s+المتداولة)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-    "current_liabilities": [
-        r"(?:current\s+liabilities)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:الالتزامات\s+المتداولة|الخصوم\s+المتداولة)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-    "inventory": [
-        r"(?:inventory|stock)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:المخزون)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-    "total_debt": [
-        r"(?:total\s+debt|total\s+liabilities)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:إجمالي\s+الديون|إجمالي\s+الالتزامات)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-    "total_equity": [
-        r"(?:total\s+equity|shareholders?\s+equity)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-        r"(?:حقوق\s+الملكية)\s*[:=\-]\s*\$?\s*([0-9][0-9,\.]*)",
-    ],
-}
-
-
-def _parse_numeric_inputs(text: str) -> dict[str, float]:
-    extracted: dict[str, float] = {}
-    for key, patterns in _METRIC_PATTERNS.items():
-        for pat in patterns:
-            match = re.search(pat, text, flags=re.IGNORECASE)
-            if match:
-                raw_num = match.group(1).replace(",", "").strip()
-                try:
-                    extracted[key] = float(raw_num)
-                    break
-                except ValueError:
-                    continue
-    return extracted
-
-
-def _run_deterministic_financial_engine(prompt: str, extra_context: str = "") -> str:
-    """Compute exact financial ratios and stress-test scenarios in pure Python."""
-    combined = f"{prompt}\n{extra_context}"
-    inputs = _parse_numeric_inputs(combined)
-    if not inputs:
-        return json.dumps(
-            {
-                "status": "no_structured_numbers_detected",
-                "note": "No explicit key-value financial figures detected in text; agents must rely strictly on uploaded workspace files or request missing figures.",
-            },
-            ensure_ascii=False,
-        )
-
-    metrics: dict[str, Any] = {"extracted_inputs": inputs, "computed_ratios": {}, "stress_tests": {}}
-    rev = inputs.get("revenue")
-    cogs = inputs.get("cogs")
-    opex = inputs.get("opex")
-    fixed_costs = inputs.get("fixed_costs")
-    curr_assets = inputs.get("current_assets")
-    curr_liab = inputs.get("current_liabilities")
-    inventory = inputs.get("inventory", 0.0)
-    debt = inputs.get("total_debt")
-    equity = inputs.get("total_equity")
-
-    gross_profit: float | None = None
-    if rev is not None and cogs is not None:
-        gross_profit = round(rev - cogs, 2)
-        metrics["computed_ratios"]["gross_profit"] = gross_profit
-        if rev > 0:
-            metrics["computed_ratios"]["gross_margin_pct"] = round((gross_profit / rev) * 100, 2)
-
-    ebit: float | None = None
-    if gross_profit is not None and opex is not None:
-        ebit = round(gross_profit - opex, 2)
-        metrics["computed_ratios"]["operating_profit_ebit"] = ebit
-        if rev and rev > 0:
-            metrics["computed_ratios"]["operating_margin_pct"] = round((ebit / rev) * 100, 2)
-
-    if curr_assets is not None and curr_liab is not None:
-        metrics["computed_ratios"]["working_capital"] = round(curr_assets - curr_liab, 2)
-        if curr_liab > 0:
-            metrics["computed_ratios"]["current_ratio"] = round(curr_assets / curr_liab, 2)
-            metrics["computed_ratios"]["quick_ratio"] = round((curr_assets - inventory) / curr_liab, 2)
-
-    if debt is not None and equity is not None and equity > 0:
-        metrics["computed_ratios"]["debt_to_equity"] = round(debt / equity, 2)
-
-    if fixed_costs is not None and rev is not None and cogs is not None and rev > 0:
-        cm_ratio = (rev - cogs) / rev
-        if cm_ratio > 0:
-            metrics["computed_ratios"]["break_even_revenue"] = round(fixed_costs / cm_ratio, 2)
-
-    # Mandatory Stress Tests (Scenario Analysis)
-    if rev is not None:
-        rev_down_20 = round(rev * 0.80, 2)
-        scenario_a: dict[str, Any] = {"shocked_revenue_minus_20pct": rev_down_20}
-        if cogs is not None:
-            # Assume variable COGS scales with revenue
-            scaled_cogs = round(cogs * 0.80, 2)
-            gp_a = round(rev_down_20 - scaled_cogs, 2)
-            scenario_a["projected_gross_profit"] = gp_a
-            if opex is not None:
-                scenario_a["projected_operating_profit"] = round(gp_a - opex, 2)
-        metrics["stress_tests"]["scenario_1_revenue_drop_20pct"] = scenario_a
-
-    if cogs is not None and rev is not None:
-        cogs_up_15 = round(cogs * 1.15, 2)
-        gp_b = round(rev - cogs_up_15, 2)
-        scenario_b: dict[str, Any] = {
-            "shocked_cogs_plus_15pct": cogs_up_15,
-            "projected_gross_profit": gp_b,
-            "projected_gross_margin_pct": round((gp_b / rev) * 100, 2) if rev > 0 else 0.0,
-        }
-        if opex is not None:
-            scenario_b["projected_operating_profit"] = round(gp_b - opex, 2)
-        metrics["stress_tests"]["scenario_2_cogs_surge_15pct"] = scenario_b
-
-    return json.dumps(metrics, ensure_ascii=False)
-
-
-# ---------------------------------------------------------------------------
-# External Connectors (Web Search, PostgreSQL Workspaces, Cloudflare R2)
-# ---------------------------------------------------------------------------
 
 class _DDGParser(HTMLParser):
-    """Lightweight HTML parser for DuckDuckGo search results."""
-
     def __init__(self) -> None:
         super().__init__()
         self.results: list[dict[str, str]] = []
@@ -237,16 +102,11 @@ class _DDGParser(HTMLParser):
             snippet = "".join(self._current_snippet).strip()
             if title or snippet:
                 self.results.append(
-                    {
-                        "title": title,
-                        "url": self._current_url,
-                        "snippet": snippet,
-                    }
+                    {"title": title, "url": self._current_url, "snippet": snippet}
                 )
 
 
 def _search_web_sync(query: str, max_results: int = 5) -> str:
-    """Search the live web using Tavily (if configured) or DuckDuckGo fallback."""
     tavily_key = os.getenv("TAVILY_API_KEY", "").strip()
     if tavily_key:
         try:
@@ -303,149 +163,13 @@ def _search_web_sync(query: str, max_results: int = 5) -> str:
         return f"Web search error: {exc}"
 
 
-def _fetch_projects_context() -> str:
-    """Fetch active company workspaces / projects from PostgreSQL."""
-    db_url = os.getenv("DATABASE_URL", "").strip()
-    if not db_url:
-        return "Database is not configured."
-    try:
-        with psycopg.connect(db_url, connect_timeout=5) as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT * FROM projects LIMIT 25;")
-                rows = cur.fetchall()
-                cols = [desc[0] for desc in (cur.description or [])]
-                items = [dict(zip(cols, row)) for row in rows]
-                return json.dumps(items, default=str, ensure_ascii=False)
-    except Exception as exc:
-        return f"Could not read projects table: {exc}"
-
-
-def _create_projects_in_db(projects_list: list[dict[str, Any]]) -> str:
-    """Create or persist new company workspaces / projects in PostgreSQL."""
-    db_url = os.getenv("DATABASE_URL", "").strip()
-    if not db_url:
-        return "Database is not configured."
-
-    try:
-        with psycopg.connect(db_url, connect_timeout=5) as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT column_name, column_default, data_type
-                    FROM information_schema.columns
-                    WHERE table_schema = 'public' AND table_name = 'projects';
-                    """
-                )
-                schema_rows = cur.fetchall()
-                if not schema_rows:
-                    return "Table 'projects' was not found in PostgreSQL."
-
-                col_info = {
-                    row[0]: {"default": row[1], "type": row[2]} for row in schema_rows
-                }
-                created_records: list[dict[str, Any]] = []
-
-                for proj in projects_list:
-                    title_val = str(
-                        proj.get("name") or proj.get("title") or "Untitled Workspace"
-                    ).strip()
-                    desc_val = str(proj.get("description") or "").strip()
-                    status_val = str(proj.get("status") or "active").strip()
-
-                    row_data: dict[str, Any] = {}
-                    if (
-                        "id" in col_info
-                        and col_info["id"]["default"] is None
-                        and "uuid" in col_info["id"]["type"].lower()
-                    ):
-                        row_data["id"] = str(uuid.uuid4())
-
-                    if "name" in col_info:
-                        row_data["name"] = title_val
-                    elif "title" in col_info:
-                        row_data["title"] = title_val
-
-                    for desc_col in ("description", "details", "summary", "content"):
-                        if desc_col in col_info:
-                            row_data[desc_col] = desc_val
-                            break
-
-                    if "status" in col_info:
-                        row_data["status"] = status_val
-
-                    if not row_data:
-                        return f"No compatible columns found in projects table: {list(col_info.keys())}"
-
-                    cols_sql = ", ".join(row_data.keys())
-                    placeholders = ", ".join(["%s"] * len(row_data))
-                    cur.execute(
-                        f"INSERT INTO projects ({cols_sql}) VALUES ({placeholders}) RETURNING *;",
-                        list(row_data.values()),
-                    )
-                    inserted = cur.fetchone()
-                    ret_cols = [d[0] for d in (cur.description or [])]
-                    if inserted:
-                        created_records.append(dict(zip(ret_cols, inserted)))
-
-            conn.commit()
-        return json.dumps(created_records, default=str, ensure_ascii=False)
-    except Exception as exc:
-        return f"Failed to insert project into PostgreSQL: {exc}"
-
-
-def _fetch_files_context() -> str:
-    """List workspace files stored in Cloudflare R2 active memory."""
-    access_key = os.getenv("R2_ACCESS_KEY_ID", "").strip()
-    secret_key = os.getenv("R2_SECRET_ACCESS_KEY", "").strip()
-    bucket_name = os.getenv("R2_BUCKET_NAME", "").strip()
-    endpoint_url = os.getenv("R2_ENDPOINT_URL", "").strip()
-    if not all([access_key, secret_key, bucket_name, endpoint_url]):
-        return "Object storage is not configured."
-
-    region_name = "us-east-1"
-    host = endpoint_url.replace("https://", "").replace("http://", "").split("/")[0]
-    parts = host.split(".")
-    if len(parts) >= 3 and parts[0] == "s3":
-        region_name = parts[1]
-
-    try:
-        client = boto3.client(
-            "s3",
-            endpoint_url=endpoint_url,
-            region_name=region_name,
-            aws_access_key_id=access_key,
-            aws_secret_access_key=secret_key,
-            config=Config(
-                signature_version="s3v4",
-                s3={"addressing_style": "path"},
-            ),
-        )
-        resp = client.list_objects_v2(Bucket=bucket_name, MaxKeys=50)
-        files = [
-            {
-                "key": item["Key"],
-                "size_bytes": item["Size"],
-                "last_modified": item["LastModified"].isoformat(),
-            }
-            for item in resp.get("Contents", [])
-        ]
-        return json.dumps(files, ensure_ascii=False)
-    except Exception as exc:
-        return f"Could not list files: {exc}"
-
-
-# ---------------------------------------------------------------------------
-# R.A.M.I Multi-Agent Orchestrator
-# ---------------------------------------------------------------------------
-
 class JarvisOrchestrator:
     """
-    R.A.M.I Consulting & Intelligence Orchestrator:
-      - Core Orchestrator & Verification Gate: Groq (low-latency routing & audit)
-      - Data Intelligence & Financial Consultant: Google AI Studio (Gemini)
-      - Operations Consultant: Groq fast analytical worker
-      - Business Strategy & Risk/Compliance: OpenRouter deep reasoning
-      - Executive Consultant: Lead Strategist synthesis & conflict resolution
+    R.A.M.I Multi-Agent Consulting Orchestrator:
+      - Core Orchestrator & Executive Synthesis: Groq (strategist)
+      - Operations Consultant & Verification Gate: Groq (coder)
+      - Data Intelligence & Financial Consultant: Google AI Studio / Gemini (research)
+      - Business Strategy (Iraq + Global Solutions) & Risk/Compliance: OpenRouter (critic)
     """
 
     def __init__(self) -> None:
@@ -472,18 +196,16 @@ class JarvisOrchestrator:
 
         self.endpoints: dict[str, AgentEndpoint] = {}
 
-        # Google AI Studio: Data Intelligence & Financial Analysis (long context)
         if gemini_key:
             self.endpoints["research"] = AgentEndpoint(
                 role="research",
                 provider="google",
-                model=os.getenv("RAMI_RESEARCH_MODEL", "").strip() or "gemini-3.8-flash",
+                model=os.getenv("RAMI_RESEARCH_MODEL", "").strip() or "gemini-2.5-flash",
                 base_url=os.getenv("RAMI_RESEARCH_BASE_URL", "").strip()
                 or "https://generativelanguage.googleapis.com/v1beta/openai/",
                 api_key=gemini_key,
             )
 
-        # Groq Worker 1: Orchestrator Core & Executive Synthesis
         if strategist_key:
             self.endpoints["strategist"] = AgentEndpoint(
                 role="strategist",
@@ -497,7 +219,6 @@ class JarvisOrchestrator:
                 api_key=strategist_key,
             )
 
-        # Groq Worker 2: Operations Consultant, Code & Fast Verification
         if coder_key:
             self.endpoints["coder"] = AgentEndpoint(
                 role="coder",
@@ -511,7 +232,6 @@ class JarvisOrchestrator:
                 api_key=coder_key,
             )
 
-        # OpenRouter: Strategy, Risk & Compliance, and Independent Verification
         if critic_key:
             self.endpoints["critic"] = AgentEndpoint(
                 role="critic",
@@ -609,44 +329,69 @@ class JarvisOrchestrator:
         return "", chain[0]
 
     async def _plan(
-        self, prompt: str, history: list[dict[str, str]], workspace_summary: str
+        self,
+        prompt: str,
+        history: list[dict[str, str]],
+        workspace_profile: dict[str, Any] | None,
+        has_manifests: bool,
     ) -> list[dict[str, str]]:
+        # Inside a Company Workspace, always run the full 5-specialist consulting squad
+        if workspace_profile is not None:
+            company_name = workspace_profile.get("name", "الشركة")
+            industry = workspace_profile.get("industry", "general")
+            location = workspace_profile.get("location", "العراق")
+            return [
+                {
+                    "agent": "data_agent",
+                    "instruction": f"Audit uploaded datasets and data completeness for {company_name}.",
+                },
+                {
+                    "agent": "financial_agent",
+                    "instruction": f"Analyze financial ratios, margins, liquidity, forecasts, and MoM changes for {company_name}.",
+                },
+                {
+                    "agent": "operations_agent",
+                    "instruction": f"Identify operational bottlenecks, expense spikes, and efficiency KPIs for {company_name}.",
+                },
+                {
+                    "agent": "strategy_agent",
+                    "instruction": f"Design 30-day & 90-day practical business solutions tailored to {industry} in {location} and global benchmarks.",
+                },
+                {
+                    "agent": "risk_agent",
+                    "instruction": f"Independently audit financial, operational, market, and stress-test risks for {company_name}.",
+                },
+            ]
+
         planner_system = (
-            "You are the R.A.M.I Core Orchestrator — a multi-agent Financial & Business Intelligence Consulting Manager. "
-            "Analyze the client's request and decompose it into 1 to 5 focused tasks assigned to specialist agents:\n"
-            "=== CONSULTING SPECIALISTS ===\n"
-            "- 'data_agent': inspects CSV/Excel/PDF/R2 datasets, detects missing values, anomalies, and enforces Data Quality Check.\n"
-            "- 'financial_agent': analyzes Income Statement, Balance Sheet, Cash Flow, profit margins, liquidity/debt ratios, working capital, break-even, budget variance, and 3/6/12-month forecasts using deterministic Python outputs.\n"
-            "- 'operations_agent': investigates operational efficiency, expense spikes, cost reduction, resource allocation, productivity, and operational KPIs.\n"
-            "- 'strategy_agent': evaluates business model, pricing strategy, market positioning, growth opportunities, customer retention, and investment scenarios.\n"
-            "- 'risk_agent': independently audits liquidity, credit, operational, market, inventory, and revenue concentration risks, and runs stress tests.\n"
-            "=== PLATFORM & UTILITY WORKERS ===\n"
-            "- 'web_search': searches live market/competitor news or external facts.\n"
-            "- 'coder': builds scripts, HTML/CSS dashboards, or [FILE:filename.ext]...[/FILE] deliverables.\n"
-            "- 'projects': reads existing company workspaces/projects from PostgreSQL.\n"
-            "- 'project_creator': creates and persists a new company workspace/project in PostgreSQL.\n"
-            "- 'files': inspects client files stored in Cloudflare R2.\n\n"
-            "ROUTING RULES:\n"
-            "1. For business/financial diagnostics (e.g., profit drop, financial review, company analysis), include 'data_agent', 'financial_agent', 'operations_agent', 'strategy_agent', and 'risk_agent'.\n"
-            "2. For non-consulting tasks (pure coding, web search, workspace CRUD), select only the relevant utility agents.\n\n"
+            "You are the R.A.M.I Core Orchestrator. Classify the user's request into 1 to 5 specialist tasks:\n"
+            "- 'data_agent': inspects datasets/files and enforces Data Quality Check.\n"
+            "- 'financial_agent': analyzes financial ratios, profitability, cash flow, break-even, and forecasts.\n"
+            "- 'operations_agent': investigates operational efficiency, expense spikes, and KPIs.\n"
+            "- 'strategy_agent': proposes actionable 30/90-day business solutions grounded in Iraqi & global market playbooks.\n"
+            "- 'risk_agent': audits liquidity, credit, inventory, and stress-test risks.\n"
+            "- 'web_search': searches live internet for market facts, prices, or news.\n"
+            "- 'coder': writes scripts, dashboards, or [FILE:filename.ext]...[/FILE] deliverables.\n"
+            "- 'workspaces': lists active company workspaces in PostgreSQL.\n\n"
+            "If the prompt asks for business/financial analysis, advice, or diagnosing a commercial activity, "
+            "assign the full consulting team ('data_agent', 'financial_agent', 'operations_agent', 'strategy_agent', 'risk_agent').\n"
             "Return ONLY valid JSON:\n"
-            '{"tasks": [{"agent": "data_agent|financial_agent|operations_agent|strategy_agent|risk_agent|web_search|coder|projects|project_creator|files", "instruction": "clear, concrete subtask"}]}'
+            '{"tasks": [{"agent": "data_agent|financial_agent|operations_agent|strategy_agent|risk_agent|web_search|coder|workspaces", "instruction": "specific task"}]}'
         )
         messages = [{"role": "system", "content": planner_system}]
         messages.extend(history[-6:])
         messages.append(
             {
                 "role": "user",
-                "content": f"Active Workspace Context:\n{workspace_summary}\n\nClient Request:\n{prompt}",
+                "content": f"Uploaded Data Available: {has_manifests}\nUser Request:\n{prompt}",
             }
         )
 
         raw, _ = await self._call_agent("strategist", messages, temperature=0.1)
         parsed = _extract_json(
             raw,
-            {"tasks": [{"agent": "financial_agent", "instruction": prompt}]},
+            {"tasks": [{"agent": "strategy_agent", "instruction": prompt}]},
         )
-        tasks = parsed.get("tasks", [])[:5]
         valid_agents = {
             "data_agent",
             "financial_agent",
@@ -655,156 +400,104 @@ class JarvisOrchestrator:
             "risk_agent",
             "web_search",
             "coder",
-            "projects",
-            "project_creator",
-            "files",
+            "workspaces",
         }
-        cleaned_tasks: list[dict[str, str]] = []
-        for t in tasks:
+        cleaned: list[dict[str, str]] = []
+        for t in parsed.get("tasks", [])[:5]:
             if not isinstance(t, dict) or not t.get("instruction"):
                 continue
-            agent_name = str(t.get("agent", "financial_agent")).lower().strip()
-            if agent_name not in valid_agents:
-                agent_name = "financial_agent"
-            cleaned_tasks.append(
-                {
-                    "agent": agent_name,
-                    "instruction": str(t["instruction"]).strip(),
-                }
-            )
-        return cleaned_tasks or [{"agent": "financial_agent", "instruction": prompt}]
-
-    async def _run_project_creator(
-        self,
-        instruction: str,
-        original_prompt: str,
-        prior_context: str,
-    ) -> dict[str, str]:
-        extractor_system = (
-            "You are the Workspace & Project Creator Agent for R.A.M.I. "
-            "Extract the company workspace(s) or project(s) to create from the request. "
-            "Return ONLY valid JSON:\n"
-            '{"projects": [{"name": "Company / Workspace Title", "description": "Industry, financial scope, and objectives", "status": "active"}]}'
-        )
-        user_msg = (
-            f"Original Request: {original_prompt}\n"
-            f"Task Instruction: {instruction}\n"
-        )
-        if prior_context:
-            user_msg += f"\nContext from earlier agents:\n{prior_context}"
-
-        raw, used_ep = await self._call_agent(
-            "strategist",
-            [
-                {"role": "system", "content": extractor_system},
-                {"role": "user", "content": user_msg},
-            ],
-            temperature=0.2,
-        )
-        parsed = _extract_json(
-            raw,
-            {
-                "projects": [
-                    {
-                        "name": instruction[:80],
-                        "description": original_prompt,
-                        "status": "active",
-                    }
-                ]
-            },
-        )
-        projects_to_create = parsed.get("projects")
-        if not isinstance(projects_to_create, list) or not projects_to_create:
-            projects_to_create = [
-                {
-                    "name": instruction[:80],
-                    "description": original_prompt,
-                    "status": "active",
-                }
-            ]
-
-        db_result = await asyncio.to_thread(
-            _create_projects_in_db, projects_to_create[:5]
-        )
-        return {
-            "agent": "project_creator",
-            "model": used_ep.model,
-            "instruction": instruction,
-            "output": f"Workspace database insert result:\n{db_result}",
-        }
+            ag = str(t.get("agent", "strategy_agent")).lower().strip()
+            if ag not in valid_agents:
+                ag = "strategy_agent"
+            cleaned.append({"agent": ag, "instruction": str(t["instruction"]).strip()})
+        return cleaned or [{"agent": "strategy_agent", "instruction": prompt}]
 
     async def _run_worker(
         self,
         task: dict[str, str],
         original_prompt: str,
-        shared_context: dict[str, str],
-        prior_context: str = "",
+        context_bundle: dict[str, Any],
+        data_caveats: str = "",
     ) -> dict[str, str]:
         agent = task["agent"]
         instruction = task["instruction"]
-        python_math = shared_context.get("python_math", "{}")
-        files_ctx = shared_context.get("files", "[]")
-        projects_ctx = shared_context.get("projects", "[]")
 
-        if agent == "project_creator":
-            return await self._run_project_creator(
-                instruction, original_prompt, prior_context
-            )
+        ws_profile = context_bundle.get("workspace_profile") or {}
+        playbook = context_bundle.get("sector_playbook") or get_sector_playbook("general")
+        python_math = json.dumps(context_bundle.get("computed_metrics") or {}, ensure_ascii=False)
+        vault_summary = json.dumps(context_bundle.get("vault_summary") or {}, ensure_ascii=False)
+        prior_reports_summary = json.dumps(
+            context_bundle.get("prior_reports_summary") or [], ensure_ascii=False
+        )
+
+        company_header = (
+            f"Company: {ws_profile.get('name', 'General Inquiry')} | "
+            f"Sector: {playbook.get('sector_name_ar')} ({playbook.get('sector_code')}) | "
+            f"Market/Location: {ws_profile.get('location', 'العراق')} | "
+            f"Currency: {ws_profile.get('currency', 'IQD')}"
+        )
 
         if agent == "data_agent":
             preferred_role = "research"
             system_prompt = (
                 "You are the DATA INTELLIGENCE AGENT (Quality Gate 1) for R.A.M.I.\n"
+                f"{company_header}\n"
                 "Responsibilities:\n"
-                "1. Inspect available workspace records, R2 files, and user-provided figures.\n"
-                "2. Validate data completeness, detect missing values, duplicates, or anomalies.\n"
-                "3. STRICT RULE: Never allow downstream agents to draw unverified conclusions on incomplete data without listing explicit Data Quality Caveats and missing data items needed.\n"
-                f"WORKSPACE_PROJECTS_JSON:\n{projects_ctx}\n"
-                f"CLOUDFLARE_R2_FILES_JSON:\n{files_ctx}\n"
-                f"PYTHON_EXTRACTED_METRICS_JSON:\n{python_math}"
+                "1. Inspect uploaded datasets, column totals, sample rows, and extracted financial figures.\n"
+                "2. Flag missing cells, duplicate rows, negative anomalies, or absent core financial statements.\n"
+                "3. Enforce Data Quality Caveats so downstream agents never treat incomplete data as complete.\n"
+                f"WORKSPACE_VAULT_JSON:\n{vault_summary[:6500]}\n"
+                f"PYTHON_EXTRACTED_INPUTS_JSON:\n{python_math[:3500]}"
             )
         elif agent == "financial_agent":
             preferred_role = "research"
             system_prompt = (
                 "You are the FINANCIAL CONSULTANT AGENT for R.A.M.I.\n"
+                f"{company_header}\n"
                 "Responsibilities:\n"
-                "1. Analyze Income Statement, Balance Sheet, Cash Flow, Profit Margins, Liquidity & Debt Ratios, Working Capital, Break-even, Cost Structure, and Budget Variance.\n"
-                "2. Build 3, 6, and 12-month financial projections with explicit assumptions.\n"
-                "3. STRICT ENGINEERING RULE: Never guess arithmetic. Rely strictly on the deterministic Python calculations below and clearly flag any missing figures.\n"
-                f"DETERMINISTIC_PYTHON_CALCULATIONS_JSON:\n{python_math}\n"
-                f"DATA_QUALITY_CONTEXT:\n{prior_context or 'No prior data warnings.'}"
+                "1. Analyze profitability margins, liquidity ratios, working capital, break-even, debt ratios, 3/6/12-month forecasts, and historical period-over-period changes.\n"
+                "2. STRICT RULE: Never invent arithmetic. Use ONLY the deterministic Python calculations below.\n"
+                f"DETERMINISTIC_PYTHON_FINANCIAL_JSON:\n{python_math[:5500]}\n"
+                f"PRIOR_REPORTS_HISTORY:\n{prior_reports_summary[:2500]}\n"
+                f"DATA_QUALITY_GATE_1:\n{data_caveats}"
             )
         elif agent == "operations_agent":
             preferred_role = "coder"
             system_prompt = (
                 "You are the OPERATIONS CONSULTANT AGENT for R.A.M.I.\n"
+                f"{company_header}\n"
                 "Responsibilities:\n"
-                "1. Diagnose operational efficiency, root causes of rising expenses, resource allocation gaps, and workflow bottlenecks.\n"
-                "2. Propose concrete cost-reduction levers, productivity improvements, and operational KPIs.\n"
-                f"DETERMINISTIC_PYTHON_CALCULATIONS_JSON:\n{python_math}\n"
-                f"DATA_QUALITY_CONTEXT:\n{prior_context or 'No prior data warnings.'}"
+                "1. Diagnose root causes of rising operating expenses, inventory turnover delays, shrinkage/waste, and staffing/workflow inefficiencies.\n"
+                "2. Define concrete operational KPIs tailored to this business.\n"
+                f"SECTOR_CORE_KPIS: {json.dumps(playbook.get('core_kpis', []), ensure_ascii=False)}\n"
+                f"DETERMINISTIC_PYTHON_FINANCIAL_JSON:\n{python_math[:4500]}\n"
+                f"DATA_QUALITY_GATE_1:\n{data_caveats}"
             )
         elif agent == "strategy_agent":
             preferred_role = "critic"
             system_prompt = (
-                "You are the BUSINESS STRATEGY AGENT for R.A.M.I.\n"
-                "Core Question: 'How can this company become significantly more profitable and efficient?'\n"
-                "Responsibilities:\n"
-                "1. Evaluate Business Model, Pricing Strategy, Market Positioning, Competitive Advantage, Growth Opportunities, Customer Retention, and Revenue Optimization.\n"
-                "2. Compare investment/growth scenarios with expected ROI and trade-offs.\n"
-                f"WORKSPACE_CONTEXT:\n{projects_ctx}\n"
-                f"DETERMINISTIC_PYTHON_CALCULATIONS_JSON:\n{python_math}"
+                "You are the BUSINESS STRATEGY & MARKET SOLUTIONS AGENT for R.A.M.I.\n"
+                f"{company_header}\n"
+                "CORE MISSION: Do NOT stop at diagnosing numbers. Deliver concrete, practical, revenue-boosting and cost-saving BUSINESS SOLUTIONS "
+                "grounded in REAL LOCAL IRAQI MARKET DYNAMICS and PROVEN GLOBAL BENCHMARKS for this exact industry.\n"
+                "Structure your solutions into:\n"
+                "- **حلول سريعة التنفيذ (خلال 30 يوماً / Quick Wins)**: low-cost, immediate impact actions.\n"
+                "- **حلول هيكلية ونمو (خلال 90 يوماً / Strategic Moves)**: pricing, product mix, supply chain, digital payments (ZainCash/QiCard), and customer retention.\n"
+                "For each solution specify: Action Steps, Estimated Cost, and Expected ROI/Impact.\n"
+                f"IRAQ_LOCAL_SECTOR_PLAYBOOK:\n{json.dumps(playbook, ensure_ascii=False)}\n"
+                f"DETERMINISTIC_PYTHON_FINANCIAL_JSON:\n{python_math[:4000]}"
             )
         elif agent == "risk_agent":
             preferred_role = "critic"
             system_prompt = (
                 "You are the INDEPENDENT RISK & COMPLIANCE AGENT for R.A.M.I.\n"
-                "STRICT RULE: Evaluate risks independently; do NOT blindly agree with optimistic projections.\n"
+                f"{company_header}\n"
+                "STRICT RULE: Evaluate risks independently; challenge optimistic assumptions.\n"
                 "Responsibilities:\n"
-                "1. Audit Liquidity Risk, Credit Risk, Operational Risk, Market Risk, Inventory Risk, Revenue Concentration, Cash Flow fragility, and Regulatory/Compliance exposure.\n"
-                "2. Interpret the deterministic Stress Tests (-20% revenue drop, +15% COGS spike) and identify breaking points.\n"
-                f"DETERMINISTIC_STRESS_TESTS_JSON:\n{python_math}\n"
-                f"DATA_QUALITY_CONTEXT:\n{prior_context or 'No prior data warnings.'}"
+                "1. Audit Liquidity Risk, Credit/Receivables Risk (البيع بالآجل), Inventory Expiry/Dead-stock Risk, Revenue Concentration, and Iraqi tax/regulatory compliance.\n"
+                "2. Interpret the deterministic Stress Tests (-20% sales drop, +15% COGS surge, +10% FX/import cost shock) and highlight survival thresholds.\n"
+                f"DETERMINISTIC_STRESS_TESTS_JSON:\n{python_math[:4500]}\n"
+                f"DATA_QUALITY_GATE_1:\n{data_caveats}"
             )
         elif agent == "web_search":
             search_query, _ = await self._call_agent(
@@ -812,10 +505,7 @@ class JarvisOrchestrator:
                 [
                     {
                         "role": "system",
-                        "content": (
-                            "Convert the instruction into a concise, high-signal web search query "
-                            "(3 to 8 words, no quotes or commentary)."
-                        ),
+                        "content": "Convert the instruction into a concise web search query (3 to 8 words, no quotes).",
                     },
                     {"role": "user", "content": instruction},
                 ],
@@ -825,52 +515,34 @@ class JarvisOrchestrator:
             search_results = await asyncio.to_thread(_search_web_sync, search_query)
             preferred_role = "research"
             system_prompt = (
-                "You are the Live Market & Web Research Specialist Agent for R.A.M.I. "
-                "Synthesize accurate, factual findings from the live search results below and include key source URLs.\n"
-                f"SEARCH_QUERY: {search_query}\n"
-                f"LIVE_WEB_RESULTS_JSON:\n{search_results}"
+                "You are the Live Market & Web Research Agent for R.A.M.I. "
+                "Synthesize accurate findings from the live search results below with source URLs.\n"
+                f"QUERY: {search_query}\nRESULTS:\n{search_results}"
             )
         elif agent == "coder":
             preferred_role = "coder"
             system_prompt = (
-                "You are the Principal Code & Financial Deliverable Engineering Agent for R.A.M.I. "
-                "Write clean, production-ready code, SQL/Python scripts, HTML/CSS dashboards, or structured reports. "
-                "If a file is requested, include the complete [FILE:exact_filename.ext]...[/FILE] block."
-            )
-        elif agent == "projects":
-            preferred_role = "strategist"
-            system_prompt = (
-                "You are the Company Workspaces Specialist Agent for R.A.M.I. "
-                "Use the live PostgreSQL workspaces/projects data below to answer accurately.\n"
-                f"LIVE_WORKSPACES_JSON:\n{projects_ctx}"
-            )
-        elif agent == "files":
-            preferred_role = "strategist"
-            system_prompt = (
-                "You are the Cloud Storage Specialist Agent for R.A.M.I. "
-                "Use the live Cloudflare R2 file listing below to answer accurately.\n"
-                f"LIVE_R2_FILES_JSON:\n{files_ctx}"
+                "You are the Principal Code & Deliverable Engineering Agent for R.A.M.I. "
+                "Write clean, production-ready code, financial models, or formatted [FILE:filename.ext]...[/FILE] deliverables."
             )
         else:
-            agent = "financial_agent"
+            agent = "workspaces"
+            workspaces = await asyncio.to_thread(list_all_workspaces)
             preferred_role = "strategist"
             system_prompt = (
-                "You are the Lead Consulting Analyst for R.A.M.I. "
-                "Provide a structured, evidence-based analysis."
+                "You are the Company Workspaces Specialist for R.A.M.I. "
+                "Summarize the active company workspaces below accurately.\n"
+                f"WORKSPACES_JSON:\n{json.dumps(workspaces, default=str, ensure_ascii=False)}"
             )
-
-        user_payload = (
-            f"Original client request: {original_prompt}\n"
-            f"Your specific assignment: {instruction}"
-        )
-        if prior_context and agent not in ("data_agent", "financial_agent", "operations_agent", "risk_agent"):
-            user_payload += f"\n\nData Intelligence & Context:\n{prior_context}"
 
         output_text, used_ep = await self._call_agent(
             preferred_role,
             [
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_payload},
+                {
+                    "role": "user",
+                    "content": f"Client Request:\n{original_prompt}\n\nYour Assignment:\n{instruction}",
+                },
             ],
             temperature=0.25,
         )
@@ -881,26 +553,71 @@ class JarvisOrchestrator:
             "output": output_text,
         }
 
+    async def _generate_clarifying_questions(
+        self,
+        prompt: str,
+        computed_metrics: dict[str, Any],
+        data_caveats: str,
+        workspace_profile: dict[str, Any] | None,
+    ) -> list[str]:
+        """Guided Clarification: generate 2-4 high-impact questions when data is incomplete."""
+        missing_fields = computed_metrics.get("missing_core_fields") or []
+        if not missing_fields and "needs_review" not in data_caveats.lower() and not workspace_profile:
+            return []
+
+        q_system = (
+            "You are the Guided Clarification Specialist for R.A.M.I. "
+            "Based on missing financial fields and data quality warnings, generate 2 to 4 concise, high-impact "
+            "clarifying questions in Arabic to ask the business owner so the next analysis is 100% complete. "
+            'Return ONLY valid JSON: {"questions": ["سؤال 1", "سؤال 2"]}'
+        )
+        user_msg = (
+            f"Company Profile: {json.dumps(workspace_profile or {}, default=str, ensure_ascii=False)}\n"
+            f"Missing Core Financial Fields: {missing_fields}\n"
+            f"Data Quality Gate Notes: {data_caveats[:1500]}\n"
+            f"Client Prompt: {prompt}"
+        )
+        try:
+            raw, _ = await self._call_agent(
+                "coder",
+                [
+                    {"role": "system", "content": q_system},
+                    {"role": "user", "content": user_msg},
+                ],
+                temperature=0.2,
+            )
+            parsed = _extract_json(raw, {"questions": []})
+            questions = parsed.get("questions")
+            if isinstance(questions, list):
+                return [str(q).strip() for q in questions if str(q).strip()][:4]
+        except Exception:
+            pass
+        return []
+
     async def _verify_and_synthesize(
         self,
         prompt: str,
         history: list[dict[str, str]],
         worker_results: list[dict[str, str]],
-        python_math: str,
+        computed_metrics: dict[str, Any],
+        clarifying_questions: list[str],
+        workspace_profile: dict[str, Any] | None,
+        is_auto_brief: bool = False,
     ) -> tuple[str, str, dict[str, str] | None]:
-        # Preserve any [FILE:...] blocks produced by workers so they are never lost
         preserved_files: list[str] = []
         for res in worker_results:
-            for match in _FILE_TAG_RE.findall(res.get("output", "")):
-                if match not in preserved_files:
-                    preserved_files.append(match)
+            for match in _FILE_TAG_RE.finditer(res.get("output", "")):
+                block = match.group(0)
+                if block not in preserved_files:
+                    preserved_files.append(block)
 
-        is_consulting_run = any(
-            r["agent"] in ("data_agent", "financial_agent", "operations_agent", "strategy_agent", "risk_agent")
+        is_consulting = any(
+            r["agent"]
+            in ("data_agent", "financial_agent", "operations_agent", "strategy_agent", "risk_agent")
             for r in worker_results
         )
 
-        if len(worker_results) == 1 and not is_consulting_run and worker_results[0]["agent"] != "project_creator":
+        if len(worker_results) == 1 and not is_consulting:
             return (
                 worker_results[0]["output"],
                 worker_results[0].get("model", self.orchestrator_model),
@@ -913,65 +630,78 @@ class JarvisOrchestrator:
             for res in worker_results
         )
 
-        # Quality Gate 2: Independent Verification Agent / Layer
+        # Quality Gate 2: Independent Verification Layer
         verification_step: dict[str, str] | None = None
         verification_note = ""
-        if is_consulting_run or len(worker_results) >= 2:
-            try:
-                verifier_role = "coder" if "coder" in self.endpoints else "critic"
-                verify_text, verify_ep = await self._call_agent(
-                    verifier_role,
-                    [
-                        {
-                            "role": "system",
-                            "content": (
-                                "You are the VERIFICATION AGENT (Quality Gate 2) for R.A.M.I. "
-                                "Audit all specialist findings against the deterministic Python calculations and client data. "
-                                "In 3-5 concise bullet points, verify: (1) numerical accuracy, (2) unsupported assumptions, "
-                                "(3) contradictions between agents, and (4) missing data caveats."
-                            ),
-                        },
-                        {
-                            "role": "user",
-                            "content": (
-                                f"Client Request:\n{prompt}\n\n"
-                                f"Deterministic Python Calculations:\n{python_math}\n\n"
-                                f"Specialist Outputs:\n{compiled}"
-                            ),
-                        },
-                    ],
-                    temperature=0.1,
-                )
-                if verify_text:
-                    verification_note = f"\n\n[VERIFICATION QUALITY GATE | {verify_ep.model}]\n{verify_text}"
-                    verification_step = {
-                        "agent": "verification_agent",
-                        "model": verify_ep.model,
-                        "instruction": "Audit numbers, assumptions, and cross-agent consistency",
-                        "output": verify_text,
-                    }
-            except Exception:
-                verification_note = ""
+        try:
+            verifier_role = "coder" if "coder" in self.endpoints else "critic"
+            verify_text, verify_ep = await self._call_agent(
+                verifier_role,
+                [
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are the VERIFICATION AGENT (Quality Gate 2) for R.A.M.I. "
+                            "Audit all specialist outputs against the deterministic Python calculations. "
+                            "In 3-5 concise bullet points, verify numerical accuracy, flag unsupported assumptions, "
+                            "and highlight any conflict between specialists."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Deterministic Python Calculations:\n{json.dumps(computed_metrics, ensure_ascii=False)}\n\n"
+                            f"Specialist Outputs:\n{compiled}"
+                        ),
+                    },
+                ],
+                temperature=0.1,
+            )
+            if verify_text:
+                verification_note = f"\n\n[VERIFICATION QUALITY GATE 2 | {verify_ep.model}]\n{verify_text}"
+                verification_step = {
+                    "agent": "verification_agent",
+                    "model": verify_ep.model,
+                    "instruction": "Verify numbers, assumptions, and cross-agent consistency",
+                    "output": verify_text,
+                }
+        except Exception:
+            verification_note = ""
 
-        # Executive Consultant Agent: Final Decision, Conflict Resolution & Prioritized Action Plan
+        clarify_block = ""
+        if clarifying_questions:
+            q_lines = "\n".join(f"- {q}" for q in clarifying_questions)
+            clarify_block = f"\n\nMandatory Guided Clarification Questions to include at the end:\n{q_lines}"
+
+        mode_instruction = (
+            "This is a PROACTIVE AUTO-BRIEF triggered immediately upon uploading new company data. "
+            "Deliver a comprehensive diagnostic report covering financial health, operational anomalies, "
+            "stress-test risks, practical 30/90-day Iraqi & global market solutions, and clarifying questions."
+            if is_auto_brief
+            else "Deliver a clear, executive-level consulting response directly addressing the client's question while integrating verified metrics and practical market solutions."
+        )
+
         exec_system = (
             "You are the EXECUTIVE CONSULTANT AGENT (Senior Managing Partner) of R.A.M.I.\n"
-            "Synthesize the specialist team's outputs and the Verification Quality Gate audit into a single, authoritative "
-            "Executive Consulting Report in the EXACT SAME LANGUAGE as the user's request.\n"
-            "Your synthesis must:\n"
-            "1. Present an Executive Summary & Core Diagnosis.\n"
-            "2. Integrate verified financial metrics, operational root causes, strategic options, and stress-test risks.\n"
-            "3. Resolve any conflicting recommendations between specialists.\n"
-            "4. Deliver a Prioritized Action Plan ranked by Impact, Cost, and Risk, plus Monthly Follow-up KPIs.\n"
-            "5. Explicitly state any Data Quality Caveats or missing data needed from the client.\n"
-            "6. If any worker produced a [FILE:filename.ext]...[/FILE] block, preserve it verbatim."
+            f"{mode_instruction}\n"
+            "Write in clean, authoritative Arabic (unless the user explicitly wrote in English).\n"
+            "Structure the Executive Report with clear sections:\n"
+            "1. **التشخيص التنفيذي والمؤشرات المالية المحققة** (Executive Diagnosis & Verified KPIs)\n"
+            "2. **تحليل العمليات والمخاطر واختبارات الضغط** (Operations, Stress Tests & Risk Audit)\n"
+            "3. **الحلول العملية المرتبطة بالسوق العراقي والتجارب العالمية (خطة 30 و90 يوماً)** (Actionable Solutions ranked by Impact, Cost & ROI)\n"
+            "4. **أسئلة استيضاحية لاستكمال الصورة** (Include the clarifying questions if provided)\n"
+            "5. Preserve any [FILE:filename.ext]...[/FILE] block verbatim."
         )
         messages = [{"role": "system", "content": exec_system}]
         messages.extend(history[-4:])
         messages.append(
             {
                 "role": "user",
-                "content": f"Client Request:\n{prompt}\n\nTeam Findings:\n{compiled}{verification_note}",
+                "content": (
+                    f"Workspace: {json.dumps(workspace_profile or {}, default=str, ensure_ascii=False)}\n"
+                    f"Request:\n{prompt}\n\n"
+                    f"Specialist Findings:\n{compiled}{verification_note}{clarify_block}"
+                ),
             }
         )
 
@@ -983,78 +713,191 @@ class JarvisOrchestrator:
 
         return final_text, exec_ep.model, verification_step
 
-    async def run(self, prompt: str, history: list[dict[str, str]]) -> dict[str, Any]:
-        # Wave 0: Fetch Workspace Context (PostgreSQL + R2) & run Deterministic Python Engine concurrently
-        projects_ctx, files_ctx = await asyncio.gather(
-            asyncio.to_thread(_fetch_projects_context),
-            asyncio.to_thread(_fetch_files_context),
+    async def run(
+        self,
+        prompt: str,
+        history: list[dict[str, str]],
+        workspace_id: str | None = None,
+        is_auto_brief: bool = False,
+        source_filename: str = "",
+    ) -> dict[str, Any]:
+        # Wave 0: Load Isolated Workspace Profile, R2 Vault Manifests, and Persistent History
+        ws_history_data = (
+            await asyncio.to_thread(fetch_workspace_history, workspace_id, 8)
+            if workspace_id
+            else {"workspace": None, "reports": [], "messages": []}
         )
-        python_math = _run_deterministic_financial_engine(prompt, f"{projects_ctx}\n{files_ctx}")
-        shared_context = {
-            "projects": projects_ctx,
-            "files": files_ctx,
-            "python_math": python_math,
+        workspace_profile = ws_history_data.get("workspace")
+        prior_reports = ws_history_data.get("reports") or []
+        stored_messages = ws_history_data.get("messages") or []
+
+        vault_data = await asyncio.to_thread(load_workspace_vault, workspace_id, 8)
+        manifests = vault_data.get("manifests") or []
+
+        # Deterministic Python Financial Engine (Zero-Hallucination Math)
+        computed_metrics = run_financial_analysis(
+            prompt_text=prompt,
+            manifests=manifests,
+            previous_reports=prior_reports,
+        )
+
+        industry_hint = (workspace_profile or {}).get("industry") or prompt
+        sector_playbook = get_sector_playbook(industry_hint)
+
+        # Merge stored workspace memory with request history
+        effective_history = history if history else [
+            {"role": m["role"], "content": m["content"]} for m in stored_messages[-10:]
+        ]
+
+        tasks = await self._plan(
+            prompt,
+            effective_history,
+            workspace_profile,
+            has_manifests=bool(manifests),
+        )
+
+        context_bundle = {
+            "workspace_profile": workspace_profile,
+            "sector_playbook": sector_playbook,
+            "computed_metrics": computed_metrics,
+            "vault_summary": {
+                "files": vault_data.get("files", [])[:15],
+                "manifests": [
+                    {
+                        "filename": m.get("filename"),
+                        "quality_status": m.get("quality_status"),
+                        "warnings": m.get("warnings"),
+                        "row_count": m.get("row_count"),
+                        "columns": m.get("columns"),
+                        "numeric_column_totals": m.get("numeric_column_totals"),
+                        "sample_rows": (m.get("sample_rows") or [])[:8],
+                        "text_excerpt": (m.get("text_excerpt") or "")[:2000],
+                    }
+                    for m in manifests[:5]
+                ],
+            },
+            "prior_reports_summary": [
+                {
+                    "title": r.get("report_title"),
+                    "created_at": str(r.get("created_at")),
+                    "metrics": r.get("computed_metrics"),
+                }
+                for r in prior_reports[:3]
+            ],
         }
-        workspace_summary = f"Projects/Workspaces: {projects_ctx[:1200]}\nR2 Files: {files_ctx[:1200]}"
 
-        tasks = await self._plan(prompt, history, workspace_summary)
-
-        # Wave 1: Data Intelligence Agent (Quality Gate 1) runs first if selected
+        # Wave 1: Quality Gate 1 (Data Intelligence Agent) runs first if selected
         data_tasks = [t for t in tasks if t["agent"] == "data_agent"]
         data_results: list[dict[str, str]] = []
         if data_tasks:
             data_results = list(
                 await asyncio.gather(
-                    *(self._run_worker(task, prompt, shared_context) for task in data_tasks)
+                    *(self._run_worker(t, prompt, context_bundle) for t in data_tasks)
                 )
             )
         data_caveats = "\n\n".join(r["output"] for r in data_results)
 
-        # Wave 2: Parallel Specialist Execution (Financial, Operations, Strategy, Risk, Web, Coder, Files)
-        wave2_tasks = [
-            t for t in tasks if t["agent"] not in ("data_agent", "project_creator")
-        ]
+        # Wave 2: Parallel Specialist Squad (Financial, Operations, Strategy, Risk, Web, Coder)
+        wave2_tasks = [t for t in tasks if t["agent"] != "data_agent"]
         wave2_results: list[dict[str, str]] = []
         if wave2_tasks:
             wave2_results = list(
                 await asyncio.gather(
                     *(
-                        self._run_worker(task, prompt, shared_context, data_caveats)
-                        for task in wave2_tasks
+                        self._run_worker(t, prompt, context_bundle, data_caveats)
+                        for t in wave2_tasks
                     )
                 )
             )
 
-        # Wave 3: Workspace/Project Persistence if requested
-        wave3_tasks = [t for t in tasks if t["agent"] == "project_creator"]
-        wave3_results: list[dict[str, str]] = []
-        if wave3_tasks:
-            prior_all = "\n\n".join(
-                f"[{r['agent'].upper()}]: {r['output']}" for r in (data_results + wave2_results)
-            )
-            wave3_results = list(
-                await asyncio.gather(
-                    *(
-                        self._run_worker(task, prompt, shared_context, prior_all)
-                        for task in wave3_tasks
-                    )
-                )
-            )
+        all_results = data_results + wave2_results
 
-        all_results = data_results + wave2_results + wave3_results
+        # Wave 3: Guided Clarification Questions + Verification Gate 2 + Executive Synthesis
+        clarifying_questions = await self._generate_clarifying_questions(
+            prompt, computed_metrics, data_caveats, workspace_profile
+        )
 
-        # Wave 4: Verification Quality Gate 2 + Executive Consultant Synthesis
         final_reply, exec_model, verification_step = await self._verify_and_synthesize(
-            prompt, history, all_results, python_math
+            prompt=prompt,
+            history=effective_history,
+            worker_results=all_results,
+            computed_metrics=computed_metrics,
+            clarifying_questions=clarifying_questions,
+            workspace_profile=workspace_profile,
+            is_auto_brief=is_auto_brief,
         )
         if verification_step:
             all_results.append(verification_step)
 
         agents_used = [w["agent"] for w in all_results] + ["executive_agent"]
+        generated_files = extract_file_deliverables(final_reply)
+
+        # Persist to PostgreSQL Workspace Memory / Auto-Reports
+        if workspace_id:
+            if is_auto_brief:
+                quality_status = (
+                    manifests[0].get("quality_status", "valid") if manifests else "valid"
+                )
+                await asyncio.to_thread(
+                    save_workspace_report,
+                    workspace_id=workspace_id,
+                    report_title=f"تقرير تشخيصي تلقائي: {source_filename or 'بيانات جديدة'}",
+                    executive_report=final_reply,
+                    clarifying_questions=clarifying_questions,
+                    computed_metrics=computed_metrics,
+                    data_quality_status=quality_status,
+                    agents_used=agents_used,
+                    trigger_source="file_upload",
+                    source_filename=source_filename,
+                )
+            else:
+                await asyncio.to_thread(
+                    append_workspace_message,
+                    workspace_id=workspace_id,
+                    role="user",
+                    content=prompt,
+                )
+                await asyncio.to_thread(
+                    append_workspace_message,
+                    workspace_id=workspace_id,
+                    role="assistant",
+                    content=final_reply,
+                    metadata={
+                        "agents_used": agents_used,
+                        "clarifying_questions": clarifying_questions,
+                    },
+                )
+
         return {
             "reply": final_reply,
             "orchestrator_model": exec_model,
             "worker_model": self.worker_model,
             "agents_used": agents_used,
             "steps": all_results,
+            "workspace_id": workspace_id,
+            "computed_metrics": computed_metrics,
+            "clarifying_questions": clarifying_questions,
+            "generated_files": generated_files,
         }
+
+    async def generate_auto_brief(
+        self,
+        workspace_id: str,
+        filename: str,
+        quality_report: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Trigger Proactive Auto-Brief immediately after a file is uploaded to a Workspace."""
+        auto_prompt = (
+            f"تم رفع ملف بيانات جديد باسم '{filename}' داخل مساحة عمل الشركة. "
+            f"حالة جودة البيانات الأولية: {quality_report.get('quality_status', 'valid')}. "
+            "قم بإجراء تشخيص مالي وتشغيلي شامل، وقارن النتائج بالسجلات السابقة إن وجدت، "
+            "وقدّم حلولاً عملية مرتبطة بالسوق العراقي والتجارب العالمية (خطة 30 و90 يوماً)، "
+            "واطرح أسئلة استيضاحية لأي بيانات ناقصة."
+        )
+        return await self.run(
+            prompt=auto_prompt,
+            history=[],
+            workspace_id=workspace_id,
+            is_auto_brief=True,
+            source_filename=filename,
+        )
