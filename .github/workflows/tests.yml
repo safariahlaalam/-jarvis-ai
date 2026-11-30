@@ -28,5 +28,7 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Run authentication tests
+        env:
+          PYTHONPATH: .
         run: |
-          pytest -q tests/test_auth.py
+          python -m pytest -q tests/test_auth.py
