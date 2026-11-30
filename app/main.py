@@ -1,13 +1,15 @@
-"""FastAPI application entrypoint for Jarvis / R.A.M.I on Vercel."""
+
+"""FastAPI application entrypoint for LOGOS."""
 from contextlib import asynccontextmanager
 import os
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from app.config import get_settings
 from app.database.connection import ensure_workspace_schema
+from app.middleware import register_middlewares
+from app.errors import register_exception_handlers
 from app.routes import chat, files, health, projects
 
 
@@ -16,6 +18,7 @@ async def lifespan(_app: FastAPI):
     try:
         ensure_workspace_schema()
     except Exception:
+        # Database initialization is optional.
         pass
     yield
 
@@ -31,31 +34,11 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    origins = settings.cors_origins or ["*"]
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # Authentication middleware is mandatory.
+    # Never start without it.
+    register_middlewares(app, settings)
 
-    try:
-        from app.middleware import register_middlewares
-        register_middlewares(app)
-    except Exception:
-        @app.middleware("http")
-        async def _ensure_request_id(request, call_next):
-            if not getattr(request.state, "request_id", None):
-                import uuid
-                request.state.request_id = uuid.uuid4().hex
-            return await call_next(request)
-
-    try:
-        from app.errors import register_exception_handlers
-        register_exception_handlers(app)
-    except Exception:
-        pass
+    register_exception_handlers(app)
 
     app.include_router(health.router)
     app.include_router(projects.router)
@@ -66,13 +49,12 @@ def create_app() -> FastAPI:
     async def serve_frontend():
         if os.path.exists("index.html"):
             return FileResponse("index.html")
-        return JSONResponse(
-            {
-                "service": settings.service_name,
-                "version": settings.service_version,
-                "status": "online",
-            }
-        )
+
+        return JSONResponse({
+            "service": settings.service_name,
+            "version": settings.service_version,
+            "status": "online",
+        })
 
     return app
 
