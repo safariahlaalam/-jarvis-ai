@@ -1,11 +1,28 @@
+
 {
   "builds": [
     {
       "src": "api/index.py",
       "use": "@vercel/python"
+    },
+    {
+      "src": "index.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "logos-upgrade.js",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
+    {
+      "src": "/",
+      "dest": "/index.html"
+    },
+    {
+      "src": "/logos-upgrade\\.js",
+      "dest": "/logos-upgrade.js"
+    },
     {
       "src": "/(.*)",
       "dest": "api/index.py"
