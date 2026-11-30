@@ -1,13 +1,18 @@
+
 """Authentication API routes for LOGOS."""
 
-from fastapi import APIRouter, Cookie, HTTPException, Request, Response, status
-from pydantic import BaseModel, EmailStr, Field
-
-from app.auth.accounts import bootstrap_owner
-from app.auth.dependencies import (
-    SESSION_COOKIE_NAME,
-    get_current_user,
+from fastapi import (
+    APIRouter,
+    Cookie,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
 )
+from pydantic import BaseModel, Field
+
+from app.auth.dependencies import SESSION_COOKIE_NAME, get_current_user
 from app.auth.password import verify_password
 from app.auth.sessions import create_session, revoke_session
 from app.database.connection import get_db_connection
@@ -17,13 +22,19 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=5, max_length=254)
     password: str = Field(min_length=1, max_length=256)
 
 
 @router.post("/login")
 def login(payload: LoginRequest, request: Request, response: Response):
-    email = str(payload.email).strip().lower()
+    email = payload.email.strip().lower()
+
+    if "@" not in email or "." not in email.rsplit("@", 1)[-1]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Invalid email address.",
+        )
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
@@ -94,9 +105,7 @@ def logout(
 
 
 @router.get("/me")
-def me(
-    user: dict = __import__("fastapi").Depends(get_current_user),
-):
+def me(user: dict = Depends(get_current_user)):
     return {
         "authenticated": True,
         "user": {
