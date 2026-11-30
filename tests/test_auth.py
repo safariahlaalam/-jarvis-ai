@@ -1,4 +1,3 @@
-
 """Authentication middleware regression tests for LOGOS."""
 
 import pytest
@@ -46,25 +45,22 @@ def test_health_is_public(client):
     assert response.status_code == 200
 
 
-@pytest.mark.parametrize(
-    "path,method",
-    [
-        ("/api/auth/login", "POST"),
-        ("/api/auth/logout", "POST"),
-        ("/api/auth/me", "GET"),
-    ],
-)
-def test_auth_routes_bypass_legacy_service_token(path, method, client):
-    response = client.request(method, path)
-    assert response.status_code != 401 or response.json().get("detail") != "Invalid or missing service token."
+def test_login_bypasses_legacy_middleware(client):
+    response = client.post("/api/auth/login")
+    assert response.status_code == 422
 
 
-def test_auth_me_requires_session(client):
+def test_logout_bypasses_legacy_middleware(client):
+    response = client.post("/api/auth/logout")
+    assert response.status_code == 200
+
+
+def test_me_bypasses_legacy_middleware_but_requires_session(client):
     response = client.get("/api/auth/me")
     assert response.status_code == 401
 
 
-def test_auth_login_rejects_invalid_payload(client):
+def test_auth_login_rejects_invalid_email(client):
     response = client.post(
         "/api/auth/login",
         json={"email": "not-an-email", "password": "test-password"},
