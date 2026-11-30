@@ -16,12 +16,11 @@
   ],
   "routes": [
     {
-      "src": "/",
-      "dest": "/index.html"
+      "handle": "filesystem"
     },
     {
-      "src": "/logos-upgrade\\.js",
-      "dest": "/logos-upgrade.js"
+      "src": "/",
+      "dest": "/index.html"
     },
     {
       "src": "/(.*)",
