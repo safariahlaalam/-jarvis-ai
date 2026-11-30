@@ -1,4 +1,4 @@
-"""Authentication middleware regression tests for LOGOS."""
+"""Authentication and session lifecycle tests for LOGOS."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,67 +19,7 @@ def client(monkeypatch):
     get_settings.cache_clear()
 
 
-def test_missing_token_returns_401(client):
-    response = client.get("/api/sectors")
-    assert response.status_code == 401
-
-
-def test_invalid_token_returns_401(client):
-    response = client.get(
-        "/api/sectors",
-        headers={"X-Service-Token": "wrong-token"},
-    )
-    assert response.status_code == 401
-
-
-def test_valid_token_returns_200(client):
-    response = client.get(
-        "/api/sectors",
-        headers={"X-Service-Token": "test-only-service-token"},
-    )
-    assert response.status_code == 200
-
-
-def test_health_is_public(client):
-    response = client.get("/api/health")
-    assert response.status_code == 200
-
-
-def test_login_bypasses_legacy_middleware(client):
-    response = client.post("/api/auth/login")
-    assert response.status_code == 422
-
-
-def test_logout_bypasses_legacy_middleware(client):
-    response = client.post("/api/auth/logout")
-    assert response.status_code == 200
-
-
-def test_me_bypasses_legacy_middleware_but_requires_session(client):
-    response = client.get("/api/auth/me")
-    assert response.status_code == 401
-
-
-def test_auth_login_rejects_invalid_email(client):
-    response = client.post(
-        "/api/auth/login",
-        json={"email": "not-an-email", "password": "test-password"},
-    )
-    assert response.status_code == 422
-
-
-def test_missing_service_token_fails_closed(monkeypatch):
-    monkeypatch.setenv("SERVICE_TOKEN", "")
-    get_settings.cache_clear()
-
-    from app.main import create_app
-
-    with TestClient(create_app()) as test_client:
-        response = test_client.get("/api/sectors")
-
-    assert response.status_code == 503
-    get_settings.cache_clear()
-    class FakeCursor:
+class FakeCursor:
     def __init__(self, user):
         self.user = user
 
@@ -110,6 +50,63 @@ class FakeConnection:
         return FakeCursor(self.user)
 
 
+def test_missing_token_returns_401(client):
+    assert client.get("/api/sectors").status_code == 401
+
+
+def test_invalid_token_returns_401(client):
+    response = client.get(
+        "/api/sectors",
+        headers={"X-Service-Token": "wrong-token"},
+    )
+    assert response.status_code == 401
+
+
+def test_valid_token_returns_200(client):
+    response = client.get(
+        "/api/sectors",
+        headers={"X-Service-Token": "test-only-service-token"},
+    )
+    assert response.status_code == 200
+
+
+def test_health_is_public(client):
+    assert client.get("/api/health").status_code == 200
+
+
+def test_login_bypasses_legacy_middleware(client):
+    assert client.post("/api/auth/login").status_code == 422
+
+
+def test_logout_bypasses_legacy_middleware(client):
+    assert client.post("/api/auth/logout").status_code == 200
+
+
+def test_me_requires_session(client):
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_auth_login_rejects_invalid_email(client):
+    response = client.post(
+        "/api/auth/login",
+        json={"email": "not-an-email", "password": "test-password"},
+    )
+    assert response.status_code == 422
+
+
+def test_missing_service_token_fails_closed(monkeypatch):
+    monkeypatch.setenv("SERVICE_TOKEN", "")
+    get_settings.cache_clear()
+
+    from app.main import create_app
+
+    with TestClient(create_app()) as test_client:
+        response = test_client.get("/api/sectors")
+
+    assert response.status_code == 503
+    get_settings.cache_clear()
+
+
 def test_login_creates_secure_session(client, monkeypatch):
     from app.routes import auth as auth_routes
 
@@ -122,18 +119,15 @@ def test_login_creates_secure_session(client, monkeypatch):
     )
 
     monkeypatch.setattr(
-        auth_routes,
-        "get_db_connection",
+        auth_routes, "get_db_connection",
         lambda: FakeConnection(user),
     )
     monkeypatch.setattr(
-        auth_routes,
-        "verify_password",
+        auth_routes, "verify_password",
         lambda password, stored_hash: True,
     )
     monkeypatch.setattr(
-        auth_routes,
-        "create_session",
+        auth_routes, "create_session",
         lambda **kwargs: {
             "token": "test-session-token",
             "expires_at": "2027-01-01T00:00:00+00:00",
@@ -150,9 +144,9 @@ def test_login_creates_secure_session(client, monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["authenticated"] is True
-    assert response.cookies.get("logos_session") == "test-session-token"
 
     cookie = response.headers["set-cookie"].lower()
+    assert "logos_session=test-session-token" in cookie
     assert "httponly" in cookie
     assert "secure" in cookie
     assert "samesite=lax" in cookie
@@ -170,13 +164,11 @@ def test_login_rejects_wrong_password(client, monkeypatch):
     )
 
     monkeypatch.setattr(
-        auth_routes,
-        "get_db_connection",
+        auth_routes, "get_db_connection",
         lambda: FakeConnection(user),
     )
     monkeypatch.setattr(
-        auth_routes,
-        "verify_password",
+        auth_routes, "verify_password",
         lambda password, stored_hash: False,
     )
 
@@ -203,8 +195,7 @@ def test_login_rejects_inactive_user(client, monkeypatch):
     )
 
     monkeypatch.setattr(
-        auth_routes,
-        "get_db_connection",
+        auth_routes, "get_db_connection",
         lambda: FakeConnection(user),
     )
 
