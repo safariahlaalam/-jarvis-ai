@@ -25,50 +25,44 @@ def create_session(
     """Create a session and return its raw token once."""
 
     token = secrets.token_urlsafe(32)
-    token_hash = _hash_token(token)
-    session_id = uuid4()
-
     now = datetime.now(timezone.utc)
-    idle_expires_at = now + IDLE_TIMEOUT
     expires_at = now + ABSOLUTE_TIMEOUT
+
+    session = {
+        "session_id": str(uuid4()),
+        "token": token,
+        "expires_at": expires_at.isoformat(),
+    }
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
                 INSERT INTO sessions (
-                    id,
-                    user_id,
-                    token_hash,
-                    idle_expires_at,
-                    expires_at,
-                    user_agent,
-                    ip_address
+                    id, user_id, token_hash,
+                    idle_expires_at, expires_at,
+                    user_agent, ip_address
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s);
                 """,
                 (
-                    session_id,
+                    session["session_id"],
                     user_id,
-                    token_hash,
-                    idle_expires_at,
+                    _hash_token(token),
+                    now + IDLE_TIMEOUT,
                     expires_at,
                     user_agent,
                     ip_address,
                 ),
             )
 
-    return {
-        "session_id": str(session_id),
-        "token": token,
-        "expires_at": expires_at.isoformat(),
-    }
+    return session
 
 
 def validate_session(token: str) -> dict | None:
-    """Validate a session and extend its idle timeout."""
+    """Validate a session and refresh its idle timeout safely."""
 
-    if not token:
+    if not isinstance(token, str) or not token:
         return None
 
     token_hash = _hash_token(token)
@@ -78,51 +72,51 @@ def validate_session(token: str) -> dict | None:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT
-                    s.id,
-                    s.user_id,
-                    u.email,
-                    u.display_name,
-                    u.is_active
-                FROM sessions s
-                JOIN users u ON u.id = s.user_id
-                WHERE s.token_hash = %s
+                UPDATE sessions AS s
+                SET last_seen_at = %s,
+                    idle_expires_at = LEAST(
+                        %s,
+                        s.expires_at
+                    )
+                FROM users AS u
+                WHERE s.user_id = u.id
+                  AND s.token_hash = %s
                   AND s.revoked_at IS NULL
                   AND s.idle_expires_at > %s
                   AND s.expires_at > %s
                   AND u.is_active = TRUE
-                FOR UPDATE OF s;
+                RETURNING
+                    s.id,
+                    s.user_id,
+                    u.email,
+                    u.display_name;
                 """,
-                (token_hash, now, now),
+                (
+                    now,
+                    now + IDLE_TIMEOUT,
+                    token_hash,
+                    now,
+                    now,
+                ),
             )
 
             row = cur.fetchone()
-            if not row:
+            if row is None:
                 return None
 
-            session_id, user_id, email, display_name, _ = row
-
-            cur.execute(
-                """
-                UPDATE sessions
-                SET last_seen_at = %s,
-                    idle_expires_at = LEAST(%s, expires_at)
-                WHERE id = %s;
-                """,
-                (now, now + IDLE_TIMEOUT, session_id),
-            )
+            session_id, user_id, email, display_name = row
 
             cur.execute(
                 """
                 SELECT DISTINCT rp.permission_key
-                FROM user_roles ur
-                JOIN role_permissions rp
+                FROM user_roles AS ur
+                JOIN role_permissions AS rp
                   ON rp.role_key = ur.role_key
                 WHERE ur.user_id = %s;
                 """,
                 (user_id,),
             )
-            permissions = [item[0] for item in cur.fetchall()]
+            permissions = sorted(item[0] for item in cur.fetchall())
 
             cur.execute(
                 """
@@ -132,7 +126,7 @@ def validate_session(token: str) -> dict | None:
                 """,
                 (user_id,),
             )
-            roles = [item[0] for item in cur.fetchall()]
+            roles = sorted(item[0] for item in cur.fetchall())
 
     return {
         "session_id": str(session_id),
@@ -147,10 +141,8 @@ def validate_session(token: str) -> dict | None:
 def revoke_session(token: str) -> bool:
     """Revoke one session using its raw token."""
 
-    if not token:
+    if not isinstance(token, str) or not token:
         return False
-
-    token_hash = _hash_token(token)
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
@@ -161,7 +153,7 @@ def revoke_session(token: str) -> bool:
                 WHERE token_hash = %s
                   AND revoked_at IS NULL;
                 """,
-                (token_hash,),
+                (_hash_token(token),),
             )
             return cur.rowcount == 1
 
