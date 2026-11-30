@@ -1,17 +1,16 @@
-"""Health check endpoints for LOGOS / R.A.M.I backend."""
-import os
+
+"""Minimal public health check endpoints for LOGOS."""
 from fastapi import APIRouter
-from app.database.connection import database_component_status
 
 router = APIRouter(tags=["health"])
 
 
 def _build_health() -> dict:
+    # Public liveness only.
+    # Never expose internal configuration.
     return {
         "status": "ok",
         "service": "LOGOS R.A.M.I Backend",
-        "database": database_component_status(),
-        "auth_configured": bool(os.getenv("SERVICE_TOKEN", "").strip()),
     }
 
 
