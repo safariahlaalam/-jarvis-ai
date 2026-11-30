@@ -1,7 +1,7 @@
 
 """PostgreSQL schema for LOGOS multi-user authentication."""
 
-from app.database.connection import get_db_connection
+from app.database.connection import get_database_url, get_db_connection
 
 
 ROLES = {
@@ -55,6 +55,9 @@ ROLE_PERMISSIONS = {
 def ensure_auth_schema() -> bool:
     """Create authentication tables and seed default roles and permissions."""
 
+    if not get_database_url():
+        return False
+
     statements = [
         """
         CREATE TABLE IF NOT EXISTS users (
@@ -86,8 +89,10 @@ def ensure_auth_schema() -> bool:
         """,
         """
         CREATE TABLE IF NOT EXISTS user_roles (
-            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            role_key TEXT NOT NULL REFERENCES roles(role_key),
+            user_id UUID NOT NULL
+                REFERENCES users(id) ON DELETE CASCADE,
+            role_key TEXT NOT NULL
+                REFERENCES roles(role_key),
             assigned_by UUID REFERENCES users(id),
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             PRIMARY KEY (user_id, role_key)
@@ -95,16 +100,18 @@ def ensure_auth_schema() -> bool:
         """,
         """
         CREATE TABLE IF NOT EXISTS role_permissions (
-            role_key TEXT NOT NULL REFERENCES roles(role_key) ON DELETE CASCADE,
-            permission_key TEXT NOT NULL REFERENCES permissions(permission_key)
-                ON DELETE CASCADE,
+            role_key TEXT NOT NULL
+                REFERENCES roles(role_key) ON DELETE CASCADE,
+            permission_key TEXT NOT NULL
+                REFERENCES permissions(permission_key) ON DELETE CASCADE,
             PRIMARY KEY (role_key, permission_key)
         );
         """,
         """
         CREATE TABLE IF NOT EXISTS sessions (
             id UUID PRIMARY KEY,
-            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            user_id UUID NOT NULL
+                REFERENCES users(id) ON DELETE CASCADE,
             token_hash CHAR(64) NOT NULL UNIQUE,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -112,7 +119,9 @@ def ensure_auth_schema() -> bool:
             expires_at TIMESTAMPTZ NOT NULL,
             revoked_at TIMESTAMPTZ,
             user_agent TEXT,
-            ip_address INET
+            ip_address INET,
+            CHECK (expires_at > created_at),
+            CHECK (idle_expires_at <= expires_at)
         );
         """,
         """
@@ -145,7 +154,8 @@ def ensure_auth_schema() -> bool:
                 """
                 INSERT INTO roles (role_key, description)
                 VALUES (%s, %s)
-                ON CONFLICT (role_key) DO NOTHING;
+                ON CONFLICT (role_key)
+                DO UPDATE SET description = EXCLUDED.description;
                 """,
                 list(ROLES.items()),
             )
@@ -154,19 +164,26 @@ def ensure_auth_schema() -> bool:
                 """
                 INSERT INTO permissions (permission_key, description)
                 VALUES (%s, %s)
-                ON CONFLICT (permission_key) DO NOTHING;
+                ON CONFLICT (permission_key)
+                DO UPDATE SET description = EXCLUDED.description;
                 """,
-                [(key, key.replace(".", " ").title()) for key in PERMISSIONS],
+                [
+                    (key, key.replace(".", " ").title())
+                    for key in sorted(PERMISSIONS)
+                ],
             )
 
             for role, permissions in ROLE_PERMISSIONS.items():
                 cur.executemany(
                     """
-                    INSERT INTO role_permissions (role_key, permission_key)
+                    INSERT INTO role_permissions (
+                        role_key,
+                        permission_key
+                    )
                     VALUES (%s, %s)
                     ON CONFLICT DO NOTHING;
                     """,
-                    [(role, permission) for permission in permissions],
+                    [(role, permission) for permission in sorted(permissions)],
                 )
 
     return True
