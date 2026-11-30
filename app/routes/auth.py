@@ -1,4 +1,3 @@
-
 """Authentication API routes for LOGOS."""
 
 from fastapi import (
